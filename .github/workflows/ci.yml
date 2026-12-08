@@ -1,0 +1,61 @@
+name: CI
+
+# The gates `10-engineering/quality-standards.md` names: lint, type, test,
+# visual, a11y, build. Every PR meets them or does not merge.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # **Windows, because the visual baselines are win32.** Font rasterisation is
+    # platform-specific and the suite compares pixels, so a Linux runner would
+    # compare against baselines it did not draw. Regenerating them on another
+    # image is the cost the "never auto-accepted" rule buys
+    # (`10-engineering/testing.md`).
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm docs:lint
+      - run: pnpm test
+
+      # The suite's build, and the deploy's. They are different builds — only
+      # `--mode deploy` adds Nitro's Vercel preset — and the second is what
+      # Vercel runs, so a broken adapter fails here rather than after a push.
+      - run: pnpm build
+      - run: pnpm build:deploy
+
+      - run: pnpm exec playwright install chromium
+
+      # `pnpm e2e` builds and previews the build that ships; `CI` turns off
+      # `reuseExistingServer`, so a stray dev server cannot stand in for it.
+      - run: pnpm e2e
+
+      - name: Upload the failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
