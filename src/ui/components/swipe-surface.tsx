@@ -1,4 +1,4 @@
-import { Check, Clock } from 'lucide-react';
+import { Check, Clock, Minus } from 'lucide-react';
 import {
   useRef,
   useState,
@@ -14,8 +14,15 @@ import { usePrefersReducedMotion } from '@/ui/use-reduced-motion';
 import { lockAxis, resolveSwipe, revealOffset, swipeTriggerAt, type SwipeAxis } from './swipe';
 
 /**
- * The row's two swipe actions: **right completes, left opens the defer sheet**,
- * with the row following the finger and the reveal coloured by direction.
+ * A row that follows the finger, with the reveal coloured by direction.
+ *
+ * The surface owns the *direction* and the feel; each list assigns the meaning.
+ * Two variants are drawn today:
+ *
+ * | Variant | Right | Left |
+ * |---|---|---|
+ * | `task` | complete — the row leaves the list | defer — the sheet rises |
+ * | `habit` | check — the row stays and draws its new state | skip — same |
  *
  * `03-experience/gesture-vocabulary.md` §Swipe thresholds and feel is the whole
  * specification: the row slides, *"actions are color-coded on reveal: complete
@@ -43,18 +50,23 @@ type Drag = {
   axis: SwipeAxis;
 };
 
+export type SwipeVariant = 'task' | 'habit';
+
 export type SwipeSurfaceProps = {
   readonly children: ReactNode;
-  readonly onComplete: () => void;
-  readonly onDefer: () => void;
+  readonly onSwipeRight: () => void;
+  readonly onSwipeLeft: () => void;
+  /** Which marks the reveal draws. Defaults to the task row's complete/defer. */
+  readonly variant?: SwipeVariant;
   /** True while the row is leaving: a commit must not be started twice. */
   readonly disabled?: boolean;
 };
 
 export function SwipeSurface({
   children,
-  onComplete,
-  onDefer,
+  onSwipeRight,
+  onSwipeLeft,
+  variant = 'task',
   disabled = false,
 }: SwipeSurfaceProps) {
   const reduced = usePrefersReducedMotion();
@@ -134,18 +146,19 @@ export function SwipeSurface({
       return;
     }
 
-    const action = resolveSwipe(event.clientX - current.startX, current.width);
-    if (action === 'complete') {
-      // The row holds its reveal; the completion animation takes it from here.
-      setOffset(swipeTriggerAt(current.width));
-      onComplete();
+    const direction = resolveSwipe(event.clientX - current.startX, current.width);
+    if (direction === 'right') {
+      // A task row leaves the list, so it holds its reveal for the exit
+      // animation. A habit row stays and draws its new state, so it returns.
+      setOffset(variant === 'task' ? swipeTriggerAt(current.width) : 0);
+      onSwipeRight();
       return;
     }
-    if (action === 'defer') {
-      // The sheet rises over the row, so the row returns to its place rather
-      // than staying swiped behind a scrim.
+    if (direction === 'left') {
+      // The task row returns because the defer sheet rises over it; the habit
+      // row returns because a skip leaves it in the list, just different.
       setOffset(0);
-      onDefer();
+      onSwipeLeft();
       return;
     }
     setOffset(0);
@@ -186,10 +199,18 @@ export function SwipeSurface({
           'absolute inset-0 flex items-center px-space-4',
           offset >= 0
             ? 'justify-start bg-accent-subtle text-accent-default'
-            : 'justify-end bg-surface-3 text-text-muted',
+            : variant === 'habit'
+              ? 'justify-end bg-surface-3 text-text-secondary'
+              : 'justify-end bg-surface-3 text-text-muted',
         ].join(' ')}
       >
-        {offset >= 0 ? <Check size={MARK_SIZE} /> : <Clock size={MARK_SIZE} />}
+        {offset >= 0 ? (
+          <Check size={MARK_SIZE} />
+        ) : variant === 'habit' ? (
+          <Minus size={MARK_SIZE} />
+        ) : (
+          <Clock size={MARK_SIZE} />
+        )}
       </div>
       <div className="relative bg-bg-base" style={style}>
         {children}

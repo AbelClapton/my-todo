@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
 import type { DateString } from '@/domain/ids';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
-import { Sheet } from '@/ui/components/sheet';
+import { DRAG_SLOP_PX } from '@/ui/components/swipe';
+import { SwipeSurface } from '@/ui/components/swipe-surface';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
@@ -18,9 +19,11 @@ import { useHabits, type HabitGroup, type HabitRow, type HistoryRow } from './us
  * Habits mode (`05-modules/habits.md` §Scopes).
  *
  * - **Today** — habits the cadence schedules today, with the checkbox and the
- *   doc's three affordances: **full · minimum · skip**. Tap checks full; a 400ms
- *   hold opens the mini-menu; `Cmd+Enter` is the keyboard form of the hold; a
- *   hold is not a tap. Skip dims the row and reverses through the same menu.
+ *   doc's three affordances, **one per state** (ADR 0038): **tap = full**,
+ *   **long-press the checkbox = minimum**, **swipe left = skip**. A check at
+ *   either version is reversed by tapping the checkbox, and a skip by the same
+ *   tap, so no toast is involved (ADR 0010). The row's long-press — anywhere but
+ *   the checkbox — belongs to the AI menu, which arrives with Tier 2.
  * - **All** — every active habit, grouped by Area, and **no checkbox**: a check
  *   there would land on a day the cadence did not schedule, and the denominator
  *   is the scheduled days, so an off-day check would read above 100%.
@@ -36,10 +39,8 @@ import { useHabits, type HabitGroup, type HabitRow, type HistoryRow } from './us
 
 export type HabitsScope = 'today' | 'all' | 'history';
 
-/** §Long-press feel: 400ms before the menu appears. */
+/** §Long-press feel: 400ms before a hold commits. */
 const HOLD_MS = 400;
-
-type MenuChoice = 'full' | 'minimum' | 'skip';
 
 type WindowLength = 7 | 30 | 90;
 
@@ -66,16 +67,13 @@ export function HabitsMode({
   );
 
   const { today, todayRows, groups, historyRows, window, canWrite } = useHabits(historySpec);
-  const [menuHabitId, setMenuHabitId] = useState<string | null>(null);
 
-  const menuRow = todayRows.find((row) => row.plan.habit.id === menuHabitId) ?? null;
-
-  const check = (row: HabitRow): void => {
+  const check = (row: HabitRow, version: 'full' | 'minimum'): void => {
     haptic('completion');
     void append({
       type: 'habit.checked',
       actor: { type: 'user' },
-      payload: { habit_id: row.plan.habit.id, day: today, version: 'full' },
+      payload: { habit_id: row.plan.habit.id, day: today, version },
     });
   };
 
@@ -87,26 +85,26 @@ export function HabitsMode({
     });
   };
 
-  const choose = (choice: MenuChoice): void => {
-    if (menuRow === null) {
-      return;
-    }
-    const habitId = menuRow.plan.habit.id;
-    if (choice === 'skip') {
-      void append({
-        type: 'habit.skipped',
-        actor: { type: 'user' },
-        payload: { habit_id: habitId, day: today },
-      });
+  const skip = (row: HabitRow): void => {
+    void append({
+      type: 'habit.skipped',
+      actor: { type: 'user' },
+      payload: { habit_id: row.plan.habit.id, day: today },
+    });
+  };
+
+  /**
+   * The checkbox's own meaning, shared by a tap and a right swipe: an empty or
+   * skipped day is checked full; a checked day is unchecked. The skip case is
+   * ADR 0038's reversal — `habit.checked`, not an uncheck that leaves no record
+   * of the day.
+   */
+  const tap = (row: HabitRow): void => {
+    if (row.outcome === null || row.outcome === 'skipped') {
+      check(row, 'full');
     } else {
-      haptic('completion');
-      void append({
-        type: 'habit.checked',
-        actor: { type: 'user' },
-        payload: { habit_id: habitId, day: today, version: choice },
-      });
+      uncheck(row);
     }
-    setMenuHabitId(null);
   };
 
   return (
@@ -152,9 +150,9 @@ export function HabitsMode({
         <TodayScope
           rows={todayRows}
           canWrite={canWrite}
-          onCheck={check}
-          onUncheck={uncheck}
-          onOpenMenu={(row) => setMenuHabitId(row.plan.habit.id)}
+          onTap={tap}
+          onMinimum={(row) => check(row, 'minimum')}
+          onSkip={skip}
         />
       ) : null}
 
@@ -180,25 +178,6 @@ export function HabitsMode({
           onTo={setCustomTo}
         />
       ) : null}
-
-      <Sheet
-        open={menuRow !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setMenuHabitId(null);
-          }
-        }}
-        title={menuRow?.plan.habit.name ?? 'Habit'}
-        description="How did it go today?"
-      >
-        <div className="flex flex-col px-space-3 pb-space-4 pt-space-3">
-          <MenuButton onClick={() => choose('full')}>Full</MenuButton>
-          <MenuButton onClick={() => choose('minimum')}>Minimum</MenuButton>
-          {menuRow?.outcome === 'skipped' ? null : (
-            <MenuButton onClick={() => choose('skip')}>Skip</MenuButton>
-          )}
-        </div>
-      </Sheet>
     </main>
   );
 }
@@ -206,15 +185,15 @@ export function HabitsMode({
 function TodayScope({
   rows,
   canWrite,
-  onCheck,
-  onUncheck,
-  onOpenMenu,
+  onTap,
+  onMinimum,
+  onSkip,
 }: {
   readonly rows: readonly HabitRow[];
   readonly canWrite: boolean;
-  readonly onCheck: (row: HabitRow) => void;
-  readonly onUncheck: (row: HabitRow) => void;
-  readonly onOpenMenu: (row: HabitRow) => void;
+  readonly onTap: (row: HabitRow) => void;
+  readonly onMinimum: (row: HabitRow) => void;
+  readonly onSkip: (row: HabitRow) => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -232,9 +211,9 @@ function TodayScope({
           key={row.plan.habit.id}
           row={row}
           canWrite={canWrite}
-          onCheck={() => onCheck(row)}
-          onUncheck={() => onUncheck(row)}
-          onOpenMenu={() => onOpenMenu(row)}
+          onTap={() => onTap(row)}
+          onMinimum={() => onMinimum(row)}
+          onSkip={() => onSkip(row)}
         />
       ))}
     </ul>
@@ -369,24 +348,6 @@ function EmptyState({ headline, detail }: { readonly headline: string; readonly 
   );
 }
 
-function MenuButton({
-  children,
-  onClick,
-}: {
-  readonly children: string;
-  readonly onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex min-h-control-md items-center rounded-md px-space-3 text-left text-type-body text-text-primary ${FOCUS_RING}`}
-    >
-      {children}
-    </button>
-  );
-}
-
 function HistoryRowItem({ row }: { readonly row: HistoryRow }) {
   const { habit } = row.plan;
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
@@ -443,19 +404,20 @@ function AllRow({ row }: { readonly row: HabitRow }) {
 function TodayRow({
   row,
   canWrite,
-  onCheck,
-  onUncheck,
-  onOpenMenu,
+  onTap,
+  onMinimum,
+  onSkip,
 }: {
   readonly row: HabitRow;
   readonly canWrite: boolean;
-  readonly onCheck: () => void;
-  readonly onUncheck: () => void;
-  readonly onOpenMenu: () => void;
+  readonly onTap: () => void;
+  readonly onMinimum: () => void;
+  readonly onSkip: () => void;
 }) {
   const { habit } = row.plan;
   const [held, setHeld] = useState(false);
   const holdTimer = useRef<number | undefined>(undefined);
+  const origin = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const longPressed = useRef(false);
 
   const cancelHold = useCallback((): void => {
@@ -463,20 +425,62 @@ function TodayRow({
       window.clearTimeout(holdTimer.current);
       holdTimer.current = undefined;
     }
+    origin.current = null;
     setHeld(false);
   }, []);
 
-  const startHold = useCallback((): void => {
-    longPressed.current = false;
-    setHeld(true);
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = undefined;
-      longPressed.current = true;
-      setHeld(false);
-      haptic('mode-switch');
-      onOpenMenu();
-    }, HOLD_MS);
-  }, [onOpenMenu]);
+  const startHold = useCallback(
+    (event: PointerEvent<HTMLButtonElement>): void => {
+      longPressed.current = false;
+      origin.current = { x: event.clientX, y: event.clientY };
+      setHeld(true);
+      holdTimer.current = window.setTimeout(() => {
+        holdTimer.current = undefined;
+        longPressed.current = true;
+        origin.current = null;
+        setHeld(false);
+        onMinimum();
+      }, HOLD_MS);
+    },
+    [onMinimum],
+  );
+
+  /**
+   * A hold that turns into a drag is a swipe, not a minimum: the row's swipe
+   * starts under the same finger, so the hold yields at the swipe's own slop.
+   */
+  const moveHold = useCallback(
+    (event: PointerEvent<HTMLButtonElement>): void => {
+      const start = origin.current;
+      if (start === null) {
+        return;
+      }
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > DRAG_SLOP_PX) {
+        cancelHold();
+      }
+    },
+    [cancelHold],
+  );
+
+  /**
+   * The keyboard equivalents are the gesture's (`gesture-vocabulary.md`
+   * §Keyboard equivalents): the direction's own key, `E` for check and `D` for
+   * skip. `Cmd+Enter` is the keyboard form of the checkbox's hold, so it records
+   * minimum rather than opening anything.
+   */
+  const handleRowKeyDown = (event: KeyboardEvent<HTMLLIElement>): void => {
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === 'e') {
+      event.preventDefault();
+      onTap();
+    } else if (key === 'd') {
+      event.preventDefault();
+      onSkip();
+    }
+  };
 
   const done =
     row.outcome === 'done_full' || row.outcome === 'done_minimum' || row.outcome === 'done_repair';
@@ -485,76 +489,85 @@ function TodayRow({
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
 
   return (
-    <li className={`flex min-h-row-default items-center gap-space-3 ${skipped ? 'opacity-60' : ''}`}>
-      <button
-        type="button"
-        aria-pressed={done}
-        aria-label={done ? `Uncheck ${habit.name}` : `Check ${habit.name}`}
+    <li className="relative" onKeyDown={handleRowKeyDown}>
+      <SwipeSurface
+        variant="habit"
+        onSwipeRight={onTap}
+        onSwipeLeft={onSkip}
         disabled={!canWrite}
-        onPointerDown={startHold}
-        onPointerUp={cancelHold}
-        onPointerLeave={cancelHold}
-        onPointerCancel={cancelHold}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          onOpenMenu();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            onOpenMenu();
-          }
-        }}
-        onClick={() => {
-          // A long press is not a tap: the menu already opened, and the click
-          // that follows the release would otherwise toggle the day behind it.
-          if (longPressed.current) {
-            longPressed.current = false;
-            return;
-          }
-          if (done) {
-            onUncheck();
-          } else {
-            onCheck();
-          }
-        }}
-        className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
       >
-        <span
-          aria-hidden
-          style={held ? { transform: 'scale(0.97)' } : undefined}
-          className={[
-            'flex h-control-xs w-control-xs items-center justify-center rounded-sm border transition-transform duration-duration-instant',
-            skipped
-              ? 'border-border-default bg-surface-3'
-              : done
-                ? 'border-accent-default bg-accent-default text-on-fill'
-                : 'border-border-strong bg-surface-1',
-            isMinimum ? 'border-b-2 border-b-success-default' : '',
-          ].join(' ')}
-        >
-          {done ? <Check size={iconSize['icon-xs']} /> : null}
-          {skipped ? <span className="h-px w-space-3 bg-text-muted" /> : null}
-        </span>
-      </button>
+        <div className="flex min-h-row-default items-center gap-space-3">
+          <button
+            type="button"
+            aria-pressed={done}
+            aria-label={
+              done ? `Uncheck ${habit.name}${isMinimum ? ' (minimum)' : ''}` : `Check ${habit.name}`
+            }
+            disabled={!canWrite}
+            onPointerDown={startHold}
+            onPointerMove={moveHold}
+            onPointerUp={cancelHold}
+            onPointerLeave={cancelHold}
+            onPointerCancel={cancelHold}
+            onContextMenu={(event) => {
+              // A touch hold also raises the browser's own menu on some
+              // platforms; the gesture is ours, not the browser's.
+              event.preventDefault();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                onMinimum();
+              }
+            }}
+            onClick={() => {
+              // A long press is not a tap: the hold already recorded minimum,
+              // and the click that follows the release must not toggle it away.
+              if (longPressed.current) {
+                longPressed.current = false;
+                return;
+              }
+              onTap();
+            }}
+            className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
+          >
+            <span
+              aria-hidden
+              style={held ? { transform: 'scale(0.97)' } : undefined}
+              className={[
+                'flex h-control-xs w-control-xs items-center justify-center rounded-sm border transition-transform duration-duration-instant',
+                skipped
+                  ? 'border-border-default bg-surface-3'
+                  : done
+                    ? 'border-accent-default bg-accent-default text-on-fill'
+                    : 'border-border-strong bg-surface-1',
+                isMinimum ? 'border-b-2 border-b-success-default' : '',
+              ].join(' ')}
+            >
+              {done ? <Check size={iconSize['icon-xs']} /> : null}
+              {skipped ? <span className="h-px w-space-3 bg-text-secondary" /> : null}
+            </span>
+          </button>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Link
-          to="/habits/$habitId"
-          params={{ habitId: habit.id }}
-          className="text-type-body text-text-primary"
-        >
-          {habit.name}
-        </Link>
-        <span className="text-type-footnote text-text-secondary">
-          {cadenceLabel(habit.cadence)} · {row.areaName}
-          {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
-        </span>
-      </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Link
+              to="/habits/$habitId"
+              params={{ habitId: habit.id }}
+              className="text-type-body text-text-primary"
+            >
+              {habit.name}
+            </Link>
+            <span className="text-type-footnote text-text-secondary">
+              {cadenceLabel(habit.cadence)} · {row.areaName}
+              {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
+            </span>
+          </div>
 
-      <span className="shrink-0 text-type-footnote tabular-nums text-text-secondary">
-        {completed}/{row.compliance.scheduled}
-      </span>
+          <span className="shrink-0 text-type-footnote tabular-nums text-text-secondary">
+            {completed}/{row.compliance.scheduled}
+          </span>
+        </div>
+      </SwipeSurface>
     </li>
   );
 }

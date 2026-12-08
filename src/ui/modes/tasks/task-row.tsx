@@ -17,7 +17,7 @@ import { AREA_GLYPHS, type Glyph } from '@/ui/components/area-glyph';
 import { easing, iconSize } from '@/ui/tokens';
 import { usePrefersReducedMotion } from '@/ui/use-reduced-motion';
 
-import { SwipeSurface } from './swipe-surface';
+import { SwipeSurface } from '@/ui/components/swipe-surface';
 
 /**
  * The task row, exactly as **ADR 0030** decides it:
@@ -151,7 +151,7 @@ export function TaskRow({
 
   return (
     <li ref={ref} style={style} className="relative" onKeyDown={handleKeyDown}>
-      <SwipeSurface onComplete={onToggleDone} onDefer={onDefer} disabled={completing}>
+      <SwipeSurface onSwipeRight={onToggleDone} onSwipeLeft={onDefer} disabled={completing}>
         <div className="flex min-h-row-rich items-start gap-space-3 px-space-4">
           {/*
             `touch-min` is a **hit area**, not a control height: the box is

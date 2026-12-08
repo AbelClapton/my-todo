@@ -7,7 +7,8 @@
  * - *"Swipe to trigger: 40% of row width, or 120px, whichever is less."*
  * - *"Beyond the trigger point, the action 'locks in' and releasing commits
  *   it. Before the trigger point, releasing snaps back."*
- * - Right is complete, left is defer (`05-modules/tasks.md` §Actions).
+ * A direction is all this module knows; what right and left *mean* belongs to
+ * the surface — complete and defer on a task row, check and skip on a habit row.
  *
  * Kept pure so the threshold can be tested without a pointer event: a gesture
  * that only exists inside a `onPointerMove` is a gesture nothing can check.
@@ -30,27 +31,35 @@ export function swipeTriggerAt(rowWidth: number): number {
   return Math.min(rowWidth * SWIPE_TRIGGER_FRACTION, SWIPE_TRIGGER_MAX_PX);
 }
 
-export type SwipeAction = 'complete' | 'defer';
+export type SwipeDirection = 'right' | 'left';
 
 /**
- * What a released swipe means, given how far it travelled.
+ * Which direction a released swipe committed, given how far it travelled.
  *
- * The sign is the meaning: positive is right (complete), negative is left
- * (defer). A swipe that did not reach the threshold means nothing, which is the
- * snap-back case rather than an error.
+ * The sign is the direction: positive is right, negative is left. A swipe that
+ * did not reach the threshold means nothing, which is the snap-back case rather
+ * than an error.
  */
-export function resolveSwipe(dx: number, rowWidth: number): SwipeAction | null {
+export function resolveSwipe(dx: number, rowWidth: number): SwipeDirection | null {
   const trigger = swipeTriggerAt(rowWidth);
   if (dx >= trigger) {
-    return 'complete';
+    return 'right';
   }
   if (dx <= -trigger) {
-    return 'defer';
+    return 'left';
   }
   return null;
 }
 
 export type SwipeAxis = 'undecided' | 'horizontal' | 'vertical';
+
+/**
+ * How far a pointer may travel before it is a drag and not a press.
+ *
+ * Shared with the habit checkbox's hold, which has to give way to a swipe that
+ * starts on it rather than checking minimum behind the drag.
+ */
+export const DRAG_SLOP_PX = 8;
 
 /**
  * Which axis a drag belongs to.
@@ -59,7 +68,7 @@ export type SwipeAxis = 'undecided' | 'horizontal' | 'vertical';
  * horizontal action from a diagonal flick. So the axis is decided once, by the
  * first movement past `slop`, and then never revisited for that drag.
  */
-export function lockAxis(dx: number, dy: number, slop = 8): SwipeAxis {
+export function lockAxis(dx: number, dy: number, slop = DRAG_SLOP_PX): SwipeAxis {
   if (Math.abs(dx) < slop && Math.abs(dy) < slop) {
     return 'undecided';
   }

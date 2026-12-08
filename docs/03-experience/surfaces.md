@@ -103,7 +103,6 @@ position ("The Month view layout").
 | History | Screen | Scope, with a window selector |
 | Habit detail | Screen | Tap a row |
 | Compliance chart | Card | Inside habit detail |
-| Long-press mini-menu | Overlay | Long-press a checkbox |
 | Habit creation form | Overlay | `+` in the Habits mode |
 
 ### Notes — `05-modules/notes.md`

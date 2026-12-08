@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { createHabit, openHabits } from './support';
+import { createHabit, openHabits, swipe } from './support';
 
 /**
  * Habits mode, Today (`05-modules/habits.md`).
@@ -49,36 +49,26 @@ test('a habit is created, checked off, and the Day view agrees', async ({ page }
   await expect(page.getByRole('button', { name: 'Uncheck Meditate' })).toBeVisible();
 });
 
-test('the checkbox menu records minimum and skip', async ({ page }) => {
+test('a long press on the checkbox records minimum', async ({ page }) => {
   await openHabits(page);
   await createHabit(page, 'Read', '1 page');
 
-  // `Cmd+Enter` is the keyboard form of long-press.
+  // `Cmd+Enter` is the keyboard form of the hold, and the hold is a state, not
+  // a menu (ADR 0038).
   await page.getByRole('button', { name: 'Check Read' }).focus();
   await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Minimum' }).click();
-
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   // The minimum counts for compliance, which is the point of having one.
+  await expect(page.getByRole('button', { name: 'Uncheck Read (minimum)' })).toBeVisible();
   await expect(page.getByText('1/1')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Uncheck Read' })).toBeVisible();
 
-  // Skip replaces the day's entry: intentional, and not compliance.
-  await page.getByRole('button', { name: 'Uncheck Read' }).focus();
-  await page.keyboard.press('Control+Enter');
-  await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByText('0/1')).toBeVisible();
+  // A tap is the reversing affordance, exactly as for a full check.
+  await page.getByRole('button', { name: 'Uncheck Read (minimum)' }).click();
   await expect(page.getByRole('button', { name: 'Check Read' })).toBeVisible();
-
-  // A skip is reversed by the same menu, which no longer offers Skip.
-  await page.getByRole('button', { name: 'Check Read' }).focus();
-  await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Full' }).click();
-  await expect(page.getByText('1/1')).toBeVisible();
+  await expect(page.getByText('0/1')).toBeVisible();
 });
 
-test('a long press opens the menu without checking the day', async ({ page }) => {
+test('holding the checkbox records minimum without checking full', async ({ page }) => {
   await openHabits(page);
   await createHabit(page, 'Stretch', '1 minute');
 
@@ -90,13 +80,30 @@ test('a long press opens the menu without checking the day', async ({ page }) =>
 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Uncheck Stretch (minimum)' })).toBeVisible();
   await page.mouse.up();
 
-  // The hold is not a tap: the day is still unchecked behind the menu.
-  await expect(page.getByText('0/1')).toBeVisible();
-  await page.getByRole('button', { name: 'Minimum' }).click();
+  // The hold is not a tap: the click that follows the release must not undo it,
+  // and nothing opened over the row.
   await expect(page.getByText('1/1')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('swipe left skips the day and swipe right checks it', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+
+  // A finger swipe, dispatched as the pointer events a finger produces — the
+  // row ignores a mouse on purpose. A skip is intentional and not compliance.
+  await swipe(page, 'Meditate', -160);
+  await expect(page.getByText('0/1')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Check Meditate' })).toBeVisible();
+
+  // The same control reverses the skip, at full (ADR 0038), and the matrix's
+  // right swipe is the check.
+  await swipe(page, 'Meditate', 160);
+  await expect(page.getByText('1/1')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Uncheck Meditate' })).toBeVisible();
 });
 
 test('All groups every habit by Area, and offers no checkbox', async ({ page }) => {

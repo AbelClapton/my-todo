@@ -19,12 +19,12 @@ describe('swipeTriggerAt', () => {
 });
 
 describe('resolveSwipe', () => {
-  it('completes on a right swipe at the threshold', () => {
-    expect(resolveSwipe(120, ROW_WIDTH)).toBe('complete');
+  it('commits right at the threshold', () => {
+    expect(resolveSwipe(120, ROW_WIDTH)).toBe('right');
   });
 
-  it('defers on a left swipe at the threshold', () => {
-    expect(resolveSwipe(-120, ROW_WIDTH)).toBe('defer');
+  it('commits left at the threshold', () => {
+    expect(resolveSwipe(-120, ROW_WIDTH)).toBe('left');
   });
 
   it('means nothing one pixel short of the threshold', () => {

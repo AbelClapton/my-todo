@@ -100,12 +100,13 @@ test('the New habit screen', async ({ page }) => {
   await expectNoViolations(page);
 });
 
-test('the habit checkbox menu', async ({ page }) => {
+test('the Habits screen, a minimum check', async ({ page }) => {
   await openHabits(page);
   await createHabit(page, 'Meditate', '1 minute');
+  // `Cmd+Enter` on the checkbox is the hold's keyboard form (ADR 0038).
   await page.getByRole('button', { name: 'Check Meditate' }).focus();
   await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Uncheck Meditate (minimum)' })).toBeVisible();
   await expectNoViolations(page);
 });
 
