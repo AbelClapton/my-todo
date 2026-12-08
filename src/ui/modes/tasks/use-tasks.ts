@@ -1,10 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { DEFAULT_DAY_BOUNDARY_HOUR, dayAt } from '@/domain/day';
 import type { DateString } from '@/domain/ids';
-import { BUILT_IN_AREA_IDS, SEEDED_AREAS } from '@/domain/layers/area';
 import { computeTaskList, type TaskListRow, type TaskScope } from '@/projections/task-list';
 
+import { useAreas } from '@/ui/data/use-areas';
 import { useLog } from '@/ui/data/use-log';
 
 /**
@@ -44,28 +44,10 @@ export function useTasks(scope: TaskScope): UseTasksResult {
 }
 
 /**
- * The built-in Areas' names, so a task in Inbox reads correctly **before**
- * onboarding has written `area.created` for anything. The five built-ins are
- * identified by id and created on first launch
- * (`05-modules/areas-and-goals.md`).
+ * The Area names a task row reads, from the shared Areas hook
+ * (ui/data/use-areas.ts): the built-ins are the fallback, and the four seeded
+ * ones draw a glyph by id while every other Area is name-only.
  */
-const BUILT_IN_AREA_NAMES: ReadonlyMap<string, string> = new Map<string, string>([
-  [BUILT_IN_AREA_IDS.inbox, 'Inbox'],
-  ...SEEDED_AREAS.map((area): [string, string] => [area.id, area.name]),
-]);
-
 export function useAreaNames(): (areaId: string) => string {
-  const { entries } = useLog();
-
-  const names = useMemo<ReadonlyMap<string, string>>(() => {
-    const map = new Map(BUILT_IN_AREA_NAMES);
-    for (const entry of entries) {
-      if (entry.type === 'area.created' || entry.type === 'area.renamed') {
-        map.set(entry.payload.area_id, entry.payload.name);
-      }
-    }
-    return map;
-  }, [entries]);
-
-  return useCallback((areaId: string): string => names.get(areaId) ?? 'Inbox', [names]);
+  return useAreas().nameOf;
 }

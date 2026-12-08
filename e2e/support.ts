@@ -90,8 +90,25 @@ export async function openCalendarTheDayAfterOnboarding(page: Page): Promise<voi
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 }
 
-export async function openTasks(page: Page): Promise<void> {
+export async function openHabits(page: Page): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
+  await startAt(page, '/habits');
+  await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
+}
+
+/** Create a habit through the form, which is the only entrance built. */
+export async function createHabit(page: Page, name: string, minimum?: string): Promise<void> {
+  await page.getByRole('link', { name: 'New habit' }).click();
+  await expect(page.getByRole('heading', { name: 'New habit' })).toBeVisible();
+  await page.getByLabel('Name').fill(name);
+  if (minimum !== undefined) {
+    await page.getByLabel('Minimum (optional)').fill(minimum);
+  }
+  await page.getByRole('button', { name: 'Add habit' }).click();
+  await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
+}
+
+export async function openTasks(page: Page): Promise<void> {  await page.clock.setFixedTime(FIXED_NOW);
   // The Calendar is the entry route now; Tasks is a place you navigate to.
   await startAt(page, '/tasks');
   await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();

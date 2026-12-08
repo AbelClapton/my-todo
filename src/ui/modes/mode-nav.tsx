@@ -1,4 +1,4 @@
-import { Calendar, SquareCheck } from 'lucide-react';
+import { Calendar, Repeat, SquareCheck } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
@@ -7,10 +7,10 @@ import { iconSize } from '@/ui/tokens';
 /**
  * The mode navigation (`03-experience/app-shell.md` §The mode navigation).
  *
- * **Two modes, not four.** The doc names Calendar, Tasks, Habits and Notes, and
- * Phase 1 has built two of them. A dock that renders two dead icons would be four
- * modes on paper and two in fact; it renders what exists, and the other two
- * arrive with their modules.
+ * **Three modes, not four.** The doc names Calendar, Tasks, Habits and Notes, and
+ * Phase 2 has built three. A dock that renders a dead icon would be four modes on
+ * paper and three in fact; it renders what exists, and Notes arrives with its
+ * module. Order is the doc's: Calendar, Tasks, Habits, Notes.
  *
  * The dock is fixed at the bottom edge on every width, and the indicator is a 2px
  * underline beneath the icon — the doc's own form for the dock, drawn literally as
@@ -21,6 +21,7 @@ import { iconSize } from '@/ui/tokens';
 const MODES = [
   { to: '/', label: 'Calendar', Icon: Calendar },
   { to: '/tasks', label: 'Tasks', Icon: SquareCheck },
+  { to: '/habits', label: 'Habits', Icon: Repeat },
 ] as const;
 
 const ICON_SIZE = iconSize['icon-md'];

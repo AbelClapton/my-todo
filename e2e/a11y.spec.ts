@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { openCalendar, openDeferSheet, openTasks, openYear, rowFor, seed } from './support';
+import {
+  createHabit,
+  openCalendar,
+  openDeferSheet,
+  openHabits,
+  openTasks,
+  openYear,
+  rowFor,
+  seed,
+} from './support';
 
 /**
  * axe against every screen, at every viewport and mode — *"Failures block the
@@ -68,5 +77,23 @@ test('the defer sheet', async ({ page }) => {
   await seed(page, ['Call contractor']);
   await expect(page.getByRole('status')).toHaveCount(0, { timeout: 10_000 });
   await openDeferSheet(page, 'Call contractor');
+  await expectNoViolations(page);
+});
+
+test('the Habits screen, empty', async ({ page }) => {
+  await openHabits(page);
+  await expectNoViolations(page);
+});
+
+test('the Habits screen, with a habit', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await expectNoViolations(page);
+});
+
+test('the New habit screen', async ({ page }) => {
+  await openHabits(page);
+  await page.getByRole('link', { name: 'New habit' }).click();
+  await expect(page.getByRole('heading', { name: 'New habit' })).toBeVisible();
   await expectNoViolations(page);
 });

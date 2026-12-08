@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  createHabit,
   openCalendar,
   openDeferSheet,
+  openHabits,
   openMonth,
   openTasks,
   openWeek,
@@ -78,4 +80,25 @@ test('the defer sheet', async ({ page }) => {
   await settle(page);
   await openDeferSheet(page, 'Call contractor');
   await expect(page).toHaveScreenshot('defer-sheet.png');
+});
+
+test('the Habits screen, empty', async ({ page }) => {
+  await openHabits(page);
+  await settle(page);
+  await expect(page).toHaveScreenshot('habits-empty.png');
+});
+
+test('the Habits screen, with a habit', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await settle(page);
+  await expect(page).toHaveScreenshot('habits-rows.png');
+});
+
+test('the New habit screen', async ({ page }) => {
+  await openHabits(page);
+  await page.getByRole('link', { name: 'New habit' }).click();
+  await expect(page.getByRole('heading', { name: 'New habit' })).toBeVisible();
+  await settle(page);
+  await expect(page).toHaveScreenshot('new-habit.png');
 });
