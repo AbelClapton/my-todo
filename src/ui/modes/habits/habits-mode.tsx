@@ -9,44 +9,47 @@ import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
 
 import { cadenceLabel } from './habits';
-import { useHabitsToday, type HabitsTodayRow } from './use-habits';
+import { useHabits, type HabitGroup, type HabitRow } from './use-habits';
 
 /**
- * Habits mode, **Today** (`05-modules/habits.md` §Scopes).
+ * Habits mode (`05-modules/habits.md` §Scopes).
  *
- * Today is the scope with an action on it, and the doc gives it three
- * affordances — **full · minimum · skip**:
+ * **Two scopes, and the third arrives with its own pass.** Today is the scope with
+ * an action on it — **full · minimum · skip** — and it is the one the doc gives
+ * checkboxes. All is a browsing list grouped by Area, and it draws **no
+ * checkbox**: a check there would land on a day the cadence did not schedule, and
+ * the denominator is the scheduled days, so an off-day check would read above
+ * 100%. History comes next.
  *
- * - **Tap the checkbox** checks full; tapping again unchecks. The checkbox is
- *   the reversing affordance (`08-decisions/0010-undo-exemptions.md`), so there
- *   is no undo toast.
- * - **Long-press the checkbox** (400ms, per §Long-press feel) opens the mini-menu
- *   the doc gives it. `08-decisions`-free detail: a light haptic fires as the
- *   menu appears, and the checkbox scales to 0.97 while held — the app's only
- *   scale.
- * - **`Cmd+Enter` on the focused checkbox** is the keyboard form of long-press
- *   (`03-experience/gesture-vocabulary.md` §Keyboard equivalents).
+ * The scope is **search state**, not component state, because the mode's own
+ * control is a scope selector (`03-experience/app-shell.md` §The header) and a
+ * scope is the kind of thing a browser's back button should undo.
  *
- * The menu is a sheet at every width. The gesture doc asks for a popover above
- * phone width, and that is an anchored primitive the app does not have yet; a
- * sheet is the same menu with a different seam, rather than a second control.
- *
- * All and History arrive with their own pass.
+ * The Today row's gestures are the doc's: tap checks full; a 400ms hold opens the
+ * mini-menu; `Cmd+Enter` is the keyboard form of the hold; a hold is not a tap.
  */
+
+export type HabitsScope = 'today' | 'all';
 
 /** §Long-press feel: 400ms before the menu appears. */
 const HOLD_MS = 400;
 
 type MenuChoice = 'full' | 'minimum' | 'skip';
 
-export function HabitsMode() {
+export function HabitsMode({
+  scope,
+  onScopeChange,
+}: {
+  readonly scope: HabitsScope;
+  readonly onScopeChange: (scope: HabitsScope) => void;
+}) {
   const { append } = useLog();
-  const { today, rows, canWrite } = useHabitsToday();
+  const { today, todayRows, groups, canWrite } = useHabits();
   const [menuHabitId, setMenuHabitId] = useState<string | null>(null);
 
-  const menuRow = rows.find((row) => row.plan.habit.id === menuHabitId) ?? null;
+  const menuRow = todayRows.find((row) => row.plan.habit.id === menuHabitId) ?? null;
 
-  const check = (row: HabitsTodayRow): void => {
+  const check = (row: HabitRow): void => {
     haptic('completion');
     void append({
       type: 'habit.checked',
@@ -55,7 +58,7 @@ export function HabitsMode() {
     });
   };
 
-  const uncheck = (row: HabitsTodayRow): void => {
+  const uncheck = (row: HabitRow): void => {
     void append({
       type: 'habit.unchecked',
       actor: { type: 'user' },
@@ -87,43 +90,52 @@ export function HabitsMode() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <header className="flex items-center justify-between gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Habits</h1>
-        <Link
-          to="/habits/new"
-          aria-label="New habit"
-          className={`flex min-h-touch-min items-center justify-center rounded-md border border-border-default px-space-4 text-type-subhead text-text-primary ${FOCUS_RING}`}
-        >
-          +
-        </Link>
-      </header>
-
-      {rows.length === 0 ? (
-        <section className="flex flex-col items-start gap-space-2">
-          <h2 className="text-type-title-3 text-text-primary">Nothing due today.</h2>
-          <p className="text-type-body text-text-secondary">
-            Habits appear here on the days their cadence falls on.
-          </p>
+      <header className="flex flex-col gap-space-3">
+        <div className="flex items-center justify-between gap-space-3">
+          <h1 className="text-type-title-1 text-text-primary">Habits</h1>
           <Link
             to="/habits/new"
-            className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
+            aria-label="New habit"
+            className={`flex min-h-touch-min items-center justify-center rounded-md border border-border-default px-space-4 text-type-subhead text-text-primary ${FOCUS_RING}`}
           >
-            Add a habit
+            +
           </Link>
-        </section>
-      ) : (
-        <ul className="flex flex-col">
-          {rows.map((row) => (
-            <HabitRow
-              key={row.plan.habit.id}
-              row={row}
-              canWrite={canWrite}
-              onCheck={() => check(row)}
-              onUncheck={() => uncheck(row)}
-              onOpenMenu={() => setMenuHabitId(row.plan.habit.id)}
-            />
+        </div>
+
+        <div role="group" aria-label="Scope" className="flex gap-space-1">
+          {(
+            [
+              { key: 'today', label: 'Today' },
+              { key: 'all', label: 'All' },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={scope === option.key}
+              onClick={() => onScopeChange(option.key)}
+              className={`min-h-control-md flex-1 rounded-md border px-space-3 text-type-subhead ${FOCUS_RING} ${
+                scope === option.key
+                  ? 'border-accent-default bg-accent-subtle text-accent-text'
+                  : 'border-border-default text-text-secondary'
+              }`}
+            >
+              {option.label}
+            </button>
           ))}
-        </ul>
+        </div>
+      </header>
+
+      {scope === 'today' ? (
+        <TodayScope
+          rows={todayRows}
+          canWrite={canWrite}
+          onCheck={check}
+          onUncheck={uncheck}
+          onOpenMenu={(row) => setMenuHabitId(row.plan.habit.id)}
+        />
+      ) : (
+        <AllScope groups={groups} />
       )}
 
       <Sheet
@@ -148,6 +160,80 @@ export function HabitsMode() {
   );
 }
 
+function TodayScope({
+  rows,
+  canWrite,
+  onCheck,
+  onUncheck,
+  onOpenMenu,
+}: {
+  readonly rows: readonly HabitRow[];
+  readonly canWrite: boolean;
+  readonly onCheck: (row: HabitRow) => void;
+  readonly onUncheck: (row: HabitRow) => void;
+  readonly onOpenMenu: (row: HabitRow) => void;
+}) {
+  if (rows.length === 0) {
+    return <EmptyState headline="Nothing due today." detail="Habits appear here on the days their cadence falls on." />;
+  }
+
+  return (
+    <ul className="flex flex-col">
+      {rows.map((row) => (
+        <TodayRow
+          key={row.plan.habit.id}
+          row={row}
+          canWrite={canWrite}
+          onCheck={() => onCheck(row)}
+          onUncheck={() => onUncheck(row)}
+          onOpenMenu={() => onOpenMenu(row)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function AllScope({ groups }: { readonly groups: readonly HabitGroup[] }) {
+  if (groups.length === 0) {
+    return (
+      <EmptyState
+        headline="Nothing tracked."
+        detail="Every habit gets a version you can do on a bad day."
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-space-7">
+      {groups.map((group) => (
+        <section key={group.areaId} aria-label={group.areaName} className="flex flex-col gap-space-2">
+          <h2 className="text-type-title-3 text-text-primary">{group.areaName}</h2>
+          <ul className="flex flex-col">
+            {group.rows.map((row) => (
+              <AllRow key={row.plan.habit.id} row={row} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({ headline, detail }: { readonly headline: string; readonly detail: string }) {
+  return (
+    <section className="flex flex-col items-start gap-space-2">
+      <h2 className="text-type-title-3 text-text-primary">{headline}</h2>
+      <p className="text-type-body text-text-secondary">{detail}</p>
+      <Link
+        to="/habits/new"
+        className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
+      >
+        Add a habit
+      </Link>
+    </section>
+  );
+}
+
 function MenuButton({
   children,
   onClick,
@@ -166,14 +252,35 @@ function MenuButton({
   );
 }
 
-function HabitRow({
+/** Name, cadence · area · minimum, and the count — the row without an action. */
+function AllRow({ row }: { readonly row: HabitRow }) {
+  const { habit } = row.plan;
+  const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
+
+  return (
+    <li className="flex min-h-row-default items-center gap-space-3">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-type-body text-text-primary">{habit.name}</span>
+        <span className="text-type-footnote text-text-secondary">
+          {cadenceLabel(habit.cadence)} · {row.areaName}
+          {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
+        </span>
+      </div>
+      <span className="shrink-0 text-type-footnote tabular-nums text-text-secondary">
+        {completed}/{row.compliance.scheduled}
+      </span>
+    </li>
+  );
+}
+
+function TodayRow({
   row,
   canWrite,
   onCheck,
   onUncheck,
   onOpenMenu,
 }: {
-  readonly row: HabitsTodayRow;
+  readonly row: HabitRow;
   readonly canWrite: boolean;
   readonly onCheck: () => void;
   readonly onUncheck: () => void;

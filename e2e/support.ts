@@ -97,12 +97,20 @@ export async function openHabits(page: Page): Promise<void> {
 }
 
 /** Create a habit through the form, which is the only entrance built. */
-export async function createHabit(page: Page, name: string, minimum?: string): Promise<void> {
+export async function createHabit(
+  page: Page,
+  name: string,
+  minimum?: string,
+  area?: string,
+): Promise<void> {
   await page.getByRole('link', { name: 'New habit' }).click();
   await expect(page.getByRole('heading', { name: 'New habit' })).toBeVisible();
   await page.getByLabel('Name').fill(name);
   if (minimum !== undefined) {
     await page.getByLabel('Minimum (optional)').fill(minimum);
+  }
+  if (area !== undefined) {
+    await page.getByLabel('Area').selectOption({ label: area });
   }
   await page.getByRole('button', { name: 'Add habit' }).click();
   await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();

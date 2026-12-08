@@ -106,3 +106,12 @@ test('the habit checkbox menu', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectNoViolations(page);
 });
+
+test('the Habits screen, All scope', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await createHabit(page, 'Stretch', undefined, 'Health');
+  await page.getByRole('button', { name: 'All' }).click();
+  await expect(page.getByRole('heading', { name: 'Health' })).toBeVisible();
+  await expectNoViolations(page);
+});

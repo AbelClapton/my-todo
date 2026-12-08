@@ -99,6 +99,33 @@ test('a long press opens the menu without checking the day', async ({ page }) =>
   await expect(page.getByText('1/1')).toBeVisible();
 });
 
+test('All groups every habit by Area, and offers no checkbox', async ({ page }) => {
+  await openHabits(page);
+
+  // Nothing tracked yet: the All scope's own empty state.
+  await page.getByRole('button', { name: 'All' }).click();
+  await expect(page).toHaveURL(/scope=all/);
+  await expect(page.getByRole('heading', { name: 'Nothing tracked.' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Today' }).click();
+  await createHabit(page, 'Meditate', '1 minute');
+  await createHabit(page, 'Stretch', undefined, 'Health');
+
+  await page.getByRole('button', { name: 'All' }).click();
+  await expect(page.getByRole('heading', { name: 'Health' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
+  await expect(page.getByText('Meditate')).toBeVisible();
+  await expect(page.getByText('Stretch')).toBeVisible();
+
+  // All is a browsing list: a check there would land on a day the cadence did
+  // not schedule, and the denominator is the scheduled days.
+  await expect(page.getByRole('button', { name: 'Check Meditate' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check Stretch' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Today' }).click();
+  await expect(page.getByRole('button', { name: 'Check Meditate' })).toBeVisible();
+});
+
 test('a weekly habit is only due on its days', async ({ page }) => {
   await openHabits(page);
 
