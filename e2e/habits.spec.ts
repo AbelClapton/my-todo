@@ -106,6 +106,48 @@ test('swipe left skips the day and swipe right checks it', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Uncheck Meditate' })).toBeVisible();
 });
 
+test('the daily obligations card checks a habit and its dismissal lasts the day', async ({
+  page,
+}) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+
+  // 15:00 UTC is 10:00 on the suite's own machine (EST), which is outside quiet
+  // hours — the card obeys them and would wait for the next eligible open.
+  await page.clock.setFixedTime(new Date('2026-09-28T15:00:00.000Z'));
+  await page.getByRole('link', { name: 'Calendar' }).click();
+  const card = page.getByRole('region', { name: "Today's obligations" });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Today: 1 habit');
+
+  // Tap checks full, and the same control reverses it (ADR 0038 in its second
+  // home).
+  await card.getByRole('button', { name: 'Check Meditate' }).click();
+  await expect(card.getByRole('button', { name: 'Uncheck Meditate' })).toBeVisible();
+  await card.getByRole('button', { name: 'Uncheck Meditate' }).click();
+  await expect(card.getByRole('button', { name: 'Check Meditate' })).toBeVisible();
+
+  // A hold is minimum, and still no menu.
+  const checkbox = card.getByRole('button', { name: 'Check Meditate' });
+  const box = await checkbox.boundingBox();
+  if (box === null) {
+    throw new Error('the card must have a checkbox');
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(card.getByRole('button', { name: 'Uncheck Meditate (minimum)' })).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Dismissal is permanent for the day: the card does not come back.
+  await card.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('link', { name: 'Habits' }).click();
+  await page.getByRole('heading', { name: 'Habits' }).waitFor();
+  await page.getByRole('link', { name: 'Calendar' }).click();
+  await expect(page.getByRole('region', { name: "Today's obligations" })).toHaveCount(0);
+});
+
 test('All groups every habit by Area, and offers no checkbox', async ({ page }) => {
   await openHabits(page);
 

@@ -112,6 +112,16 @@ test('the Habits screen, a minimum check', async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test('the daily obligations card', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  // Outside quiet hours, which the card obeys.
+  await page.clock.setFixedTime(new Date('2026-09-28T15:00:00.000Z'));
+  await page.getByRole('link', { name: 'Calendar' }).click();
+  await expect(page.getByRole('region', { name: "Today's obligations" })).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test('the Habits screen, All scope', async ({ page }) => {
   await openHabits(page);
   await createHabit(page, 'Meditate', '1 minute');

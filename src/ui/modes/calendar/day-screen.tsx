@@ -18,6 +18,7 @@ import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
 
 import { formatDay } from '@/ui/format';
+import { DailyObligationsCard } from '@/ui/modes/habits/obligations-card';
 import { inboxRitualDue } from '@/ui/modes/inbox/inbox-ritual';
 
 import { clearPendingUndo, usePendingUndo } from './ritual-undo';
@@ -183,6 +184,10 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
       {day.isToday && invitation !== null ? <RitualInvitationCard firing={invitation} /> : null}
 
       {day.isToday && inboxCount !== null ? <InboxRitualCard count={inboxCount} /> : null}
+
+      {/* The daily obligations card: habits only until the protocol metric log
+          arrives, and it renders nothing when no habit is due. */}
+      {day.isToday ? <DailyObligationsCard /> : null}
 
       {/* The now line: chrome, and it does not scroll (`06-flows/doing-the-day.md`). */}
       <p className="flex items-baseline gap-space-2 text-type-body text-text-secondary">

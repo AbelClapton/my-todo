@@ -17,7 +17,11 @@ import { useLog } from '@/ui/data/use-log';
 
 export type DayWrites = {
   readonly canWrite: boolean;
-  readonly checkHabit: (habitId: string, day: DateString) => Promise<LogEntry>;
+  readonly checkHabit: (
+    habitId: string,
+    day: DateString,
+    version?: 'full' | 'minimum',
+  ) => Promise<LogEntry>;
   readonly uncheckHabit: (habitId: string, day: DateString) => Promise<LogEntry>;
   readonly completeTask: (taskId: string) => Promise<LogEntry>;
 };
@@ -26,11 +30,15 @@ export function useDayWrites(): DayWrites {
   const { append, status } = useLog();
 
   const checkHabit = useCallback(
-    async (habitId: string, day: DateString): Promise<LogEntry> =>
+    async (
+      habitId: string,
+      day: DateString,
+      version: 'full' | 'minimum' = 'full',
+    ): Promise<LogEntry> =>
       append({
         type: 'habit.checked',
         actor: { type: 'user' },
-        payload: { habit_id: habitId, day, version: 'full' },
+        payload: { habit_id: habitId, day, version },
       }),
     [append],
   );
