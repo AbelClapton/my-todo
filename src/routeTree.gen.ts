@@ -22,6 +22,8 @@ import { Route as EventNewRouteImport } from './routes/event.new'
 import { Route as HabitsIndexRouteImport } from './routes/habits.index'
 import { Route as HabitsHabitIdRouteImport } from './routes/habits.$habitId'
 import { Route as HabitsNewRouteImport } from './routes/habits.new'
+import { Route as InboxIndexRouteImport } from './routes/inbox.index'
+import { Route as InboxSortRouteImport } from './routes/inbox.sort'
 import { Route as NotesIndexRouteImport } from './routes/notes.index'
 import { Route as NotesNoteIdRouteImport } from './routes/notes.$noteId'
 import { Route as NotesNewRouteImport } from './routes/notes.new'
@@ -94,6 +96,16 @@ const HabitsNewRoute = HabitsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => HabitsRoute,
 } as any)
+const InboxIndexRoute = InboxIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => InboxRoute,
+} as any)
+const InboxSortRoute = InboxSortRouteImport.update({
+  id: '/sort',
+  path: '/sort',
+  getParentRoute: () => InboxRoute,
+} as any)
 const NotesIndexRoute = NotesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -128,7 +140,7 @@ const EventEventIdEditRoute = EventEventIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
-  '/inbox': typeof InboxRoute
+  '/inbox': typeof InboxRouteWithChildren
   '/notes': typeof NotesRouteWithChildren
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
@@ -138,17 +150,18 @@ export interface FileRoutesByFullPath {
   '/event/new': typeof EventNewRoute
   '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
+  '/inbox/sort': typeof InboxSortRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/notes/new': typeof NotesNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits/': typeof HabitsIndexRoute
+  '/inbox/': typeof InboxIndexRoute
   '/notes/': typeof NotesIndexRoute
   '/event/$eventId/edit': typeof EventEventIdEditRoute
   '/event/$eventId/': typeof EventEventIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/inbox': typeof InboxRoute
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
   '/tasks': typeof TasksRoute
@@ -156,10 +169,12 @@ export interface FileRoutesByTo {
   '/event/new': typeof EventNewRoute
   '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
+  '/inbox/sort': typeof InboxSortRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/notes/new': typeof NotesNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits': typeof HabitsIndexRoute
+  '/inbox': typeof InboxIndexRoute
   '/notes': typeof NotesIndexRoute
   '/event/$eventId/edit': typeof EventEventIdEditRoute
   '/event/$eventId': typeof EventEventIdIndexRoute
@@ -168,7 +183,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
-  '/inbox': typeof InboxRoute
+  '/inbox': typeof InboxRouteWithChildren
   '/notes': typeof NotesRouteWithChildren
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
@@ -178,10 +193,12 @@ export interface FileRoutesById {
   '/event/new': typeof EventNewRoute
   '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
+  '/inbox/sort': typeof InboxSortRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/notes/new': typeof NotesNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits/': typeof HabitsIndexRoute
+  '/inbox/': typeof InboxIndexRoute
   '/notes/': typeof NotesIndexRoute
   '/event/$eventId/edit': typeof EventEventIdEditRoute
   '/event/$eventId/': typeof EventEventIdIndexRoute
@@ -201,17 +218,18 @@ export interface FileRouteTypes {
     | '/event/new'
     | '/habits/$habitId'
     | '/habits/new'
+    | '/inbox/sort'
     | '/notes/$noteId'
     | '/notes/new'
     | '/task/$taskId'
     | '/habits/'
+    | '/inbox/'
     | '/notes/'
     | '/event/$eventId/edit'
     | '/event/$eventId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/inbox'
     | '/plan'
     | '/shutdown'
     | '/tasks'
@@ -219,10 +237,12 @@ export interface FileRouteTypes {
     | '/event/new'
     | '/habits/$habitId'
     | '/habits/new'
+    | '/inbox/sort'
     | '/notes/$noteId'
     | '/notes/new'
     | '/task/$taskId'
     | '/habits'
+    | '/inbox'
     | '/notes'
     | '/event/$eventId/edit'
     | '/event/$eventId'
@@ -240,10 +260,12 @@ export interface FileRouteTypes {
     | '/event/new'
     | '/habits/$habitId'
     | '/habits/new'
+    | '/inbox/sort'
     | '/notes/$noteId'
     | '/notes/new'
     | '/task/$taskId'
     | '/habits/'
+    | '/inbox/'
     | '/notes/'
     | '/event/$eventId/edit'
     | '/event/$eventId/'
@@ -252,7 +274,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HabitsRoute: typeof HabitsRouteWithChildren
-  InboxRoute: typeof InboxRoute
+  InboxRoute: typeof InboxRouteWithChildren
   NotesRoute: typeof NotesRouteWithChildren
   PlanRoute: typeof PlanRoute
   ShutdownRoute: typeof ShutdownRoute
@@ -356,6 +378,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitsNewRouteImport
       parentRoute: typeof HabitsRoute
     }
+    '/inbox/': {
+      id: '/inbox/'
+      path: '/'
+      fullPath: '/inbox/'
+      preLoaderRoute: typeof InboxIndexRouteImport
+      parentRoute: typeof InboxRoute
+    }
+    '/inbox/sort': {
+      id: '/inbox/sort'
+      path: '/sort'
+      fullPath: '/inbox/sort'
+      preLoaderRoute: typeof InboxSortRouteImport
+      parentRoute: typeof InboxRoute
+    }
     '/notes/': {
       id: '/notes/'
       path: '/'
@@ -416,6 +452,18 @@ const HabitsRouteChildren: HabitsRouteChildren = {
 const HabitsRouteWithChildren =
   HabitsRoute._addFileChildren(HabitsRouteChildren)
 
+interface InboxRouteChildren {
+  InboxSortRoute: typeof InboxSortRoute
+  InboxIndexRoute: typeof InboxIndexRoute
+}
+
+const InboxRouteChildren: InboxRouteChildren = {
+  InboxSortRoute: InboxSortRoute,
+  InboxIndexRoute: InboxIndexRoute,
+}
+
+const InboxRouteWithChildren = InboxRoute._addFileChildren(InboxRouteChildren)
+
 interface NotesRouteChildren {
   NotesNoteIdRoute: typeof NotesNoteIdRoute
   NotesNewRoute: typeof NotesNewRoute
@@ -447,7 +495,7 @@ const EventEventIdRouteWithChildren = EventEventIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HabitsRoute: HabitsRouteWithChildren,
-  InboxRoute: InboxRoute,
+  InboxRoute: InboxRouteWithChildren,
   NotesRoute: NotesRouteWithChildren,
   PlanRoute: PlanRoute,
   ShutdownRoute: ShutdownRoute,

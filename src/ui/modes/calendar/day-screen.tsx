@@ -12,11 +12,13 @@ import type { DayView } from '@/projections/day-view';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { useInbox } from '@/ui/data/use-inbox';
 import { useNudgeBudget } from '@/ui/data/use-nudge-budget';
 import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
 
 import { formatDay } from '@/ui/format';
+import { inboxRitualDue } from '@/ui/modes/inbox/inbox-ritual';
 
 import { clearPendingUndo, usePendingUndo } from './ritual-undo';
 import { ritualInvitation, undoBatch } from './rituals';
@@ -57,6 +59,8 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
   const writes = useDayWrites();
   const undo = usePendingUndo();
   const invitation = useRitualInvitation(day.view, new Date().getHours());
+  const { inbox } = useInbox();
+  const inboxCount = useInboxInvitation(inbox.tasks.length, invitation === null);
   const { view } = day;
 
   useDayOpen(view, { isToday: day.isToday, tzOffsetMinutes: day.tzOffsetMinutes });
@@ -177,6 +181,8 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
           automatic surface will, and it is on the Day view because that is where
           both flows land. */}
       {day.isToday && invitation !== null ? <RitualInvitationCard firing={invitation} /> : null}
+
+      {day.isToday && inboxCount !== null ? <InboxRitualCard count={inboxCount} /> : null}
 
       {/* The now line: chrome, and it does not scroll (`06-flows/doing-the-day.md`). */}
       <p className="flex items-baseline gap-space-2 text-type-body text-text-secondary">
@@ -403,6 +409,55 @@ function useRitualInvitation(view: DayView, hour: number): FiringId | null {
   }, [due, block]);
 
   return shown;
+}
+
+/**
+ * The inbox ritual's nudge (`06-flows/capture.md` §The sort ritual).
+ *
+ * Same budget and same "decide once" rule as the rituals above: recording the
+ * firing fills the hourly slot, so a decision re-derived after the record would
+ * hide the card that just fired. It waits behind them — the two rituals own the
+ * first open, and `06-flows/morning-plan.md` owns the sequence when more than one
+ * surface wants it.
+ */
+function useInboxInvitation(count: number, allowed: boolean): number | null {
+  const [now] = useState(() => new Date().toISOString());
+  const budget = useNudgeBudget(now);
+  const [shown, setShown] = useState<number | null>(null);
+  const recorded = useRef(false);
+  const { block } = budget;
+
+  const due = allowed && inboxRitualDue(count, budget.maySurface) ? count : null;
+
+  useEffect(() => {
+    if (due === null || recorded.current) {
+      return;
+    }
+    recorded.current = true;
+    setShown(due);
+    block('inbox_ritual');
+  }, [block, due]);
+
+  return shown;
+}
+
+function InboxRitualCard({ count }: { readonly count: number }) {
+  return (
+    <section
+      aria-label="Sort the inbox"
+      className="flex items-center justify-between gap-space-3 rounded-lg border border-border-subtle bg-surface-1 p-space-4"
+    >
+      <p className="min-w-0 flex-1 text-type-body text-text-primary">
+        {count} captures in your inbox. Sort now?
+      </p>
+      <Link
+        to="/inbox/sort"
+        className={`shrink-0 rounded-md px-space-4 py-space-2 text-type-subhead text-accent-text ${FOCUS_RING}`}
+      >
+        Sort
+      </Link>
+    </section>
+  );
 }
 
 function RitualInvitationCard({ firing }: { readonly firing: FiringId }) {

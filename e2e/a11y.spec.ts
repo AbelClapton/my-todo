@@ -151,6 +151,14 @@ test('the Inbox screen, with a capture', async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test('the sort ritual', async ({ page }) => {
+  await openTasks(page);
+  await seed(page, ['Call contractor']);
+  await page.goto('/inbox/sort');
+  await expect(page.getByRole('region', { name: 'Next capture' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test('the Notes screen', async ({ page }) => {
   await openNotes(page);
   await expectNoViolations(page);

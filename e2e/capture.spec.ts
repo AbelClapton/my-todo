@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { captureNote, openHabits, openInbox, openNotes, openTasks, pullDown } from './support';
+import { captureNote, openHabits, openInbox, openNotes, openTasks, pullDown, seed } from './support';
 
 /**
  * Capture and the inbox (`06-flows/capture.md`).
@@ -80,4 +80,55 @@ test('a capture opened from the inbox shows its raw text in the editor', async (
   await page.getByRole('link', { name: '[unparsed] Book the dentist' }).click();
   await expect(page.getByRole('textbox', { name: 'Body' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Body' })).toHaveValue('Book the dentist');
+});
+
+test('eleven captures fire the inbox ritual, and the sweep classifies one', async ({ page }) => {
+  await openTasks(page);
+  await seed(
+    page,
+    Array.from({ length: 11 }, (_, index) => `Capture ${index + 1}`),
+  );
+
+  // 15:00: neither ritual is due, so the inbox is the surface the budget can
+  // spend the hour on (`03-experience/attention-budget.md`).
+  await page.clock.setFixedTime(new Date('2026-09-28T15:00:00.000Z'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+
+  const card = page.getByRole('region', { name: 'Sort the inbox' });
+  await expect(card).toContainText('11 captures in your inbox. Sort now?');
+
+  await card.getByRole('link', { name: 'Sort' }).click();
+  await expect(page.getByRole('heading', { name: 'Sort the inbox' })).toBeVisible();
+  await expect(page.getByText('11 left')).toBeVisible();
+  // Oldest first: the sweep drains a queue.
+  await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Capture 1');
+
+  await page.getByRole('button', { name: 'Today' }).click();
+  await expect(page.getByRole('status')).toContainText('Scheduled for today. Undo?');
+  await expect(page.getByText('10 left')).toBeVisible();
+
+  // Every choice is reversible in the same surface (Invariant 1).
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('11 left')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Capture 1');
+});
+
+test('the sweep takes the direction keys as well as the buttons', async ({ page }) => {
+  await openTasks(page);
+  await seed(page, ['Sort one', 'Sort two']);
+
+  await page.goto('/inbox/sort');
+  await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Sort one');
+
+  // `D` is swipe left, which the ritual means by Someday.
+  await page.keyboard.press('d');
+  await expect(page.getByRole('status')).toContainText('Moved to Someday. Undo?');
+  await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Sort two');
+
+  // `X` is swipe down, which the ritual means by Remove — an archive, never a
+  // delete (ADR 0011, ADR 0016).
+  await page.keyboard.press('x');
+  await expect(page.getByRole('status')).toContainText('Removed from Inbox. Undo?');
+  await expect(page.getByRole('heading', { name: 'The inbox is sorted.' })).toBeVisible();
 });

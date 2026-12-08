@@ -1,11 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { InboxScreen } from '@/ui/modes/inbox/inbox-screen';
+import { Outlet, createFileRoute } from '@tanstack/react-router';
 
 /**
- * The inbox (`06-flows/capture.md` §The inbox) — a route rather than a mode,
- * because it is where captures rest and not a place the dock names.
+ * The layout for the inbox: the list at `/inbox` and the sort ritual at
+ * `/inbox/sort` are siblings under it, so the path stays a hierarchy while each
+ * screen replaces the other rather than stacking.
  */
 export const Route = createFileRoute('/inbox')({
-  component: InboxScreen,
+  component: InboxLayout,
 });
+
+function InboxLayout() {
+  return <Outlet />;
+}

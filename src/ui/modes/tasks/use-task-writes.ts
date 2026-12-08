@@ -44,6 +44,12 @@ export type TaskWrites = {
   /** The sheet's fourth row: a state, not a date (`05-modules/tasks.md`). */
   readonly markSomeday: (taskId: string) => Promise<LogEntry>;
   readonly undoMarkSomeday: (taskId: string) => Promise<LogEntry>;
+  /** The sort ritual's "Today": schedules the capture onto the Day. */
+  readonly scheduleToDay: (taskId: string, day: DateString) => Promise<LogEntry>;
+  readonly unschedule: (taskId: string, day: DateString) => Promise<LogEntry>;
+  /** The sort ritual's "Remove": out of the inbox, and reversible. */
+  readonly archiveTask: (taskId: string) => Promise<LogEntry>;
+  readonly unarchiveTask: (taskId: string) => Promise<LogEntry>;
 };
 
 export function useTaskWrites(): TaskWrites {
@@ -147,6 +153,51 @@ export function useTaskWrites(): TaskWrites {
     [append],
   );
 
+  /**
+   * The sort ritual's three writes. Each is reversible by the control it came
+   * from, and the reversal is a compensation entry — the projection treats the
+   * original as not present (`02-architecture/event-log.md` §Compensation).
+   */
+  const scheduleToDay = useCallback(
+    async (taskId: string, day: DateString): Promise<LogEntry> =>
+      append({
+        type: 'task.scheduled_to_day',
+        actor: { type: 'user' },
+        payload: { task_id: taskId, day },
+      }),
+    [append],
+  );
+
+  const unschedule = useCallback(
+    async (taskId: string, day: DateString): Promise<LogEntry> =>
+      append({
+        type: 'task.unscheduled_from_day',
+        actor: { type: 'user' },
+        payload: { task_id: taskId, day },
+      }),
+    [append],
+  );
+
+  const archiveTask = useCallback(
+    async (taskId: string): Promise<LogEntry> =>
+      append({
+        type: 'task.archived',
+        actor: { type: 'user' },
+        payload: { task_id: taskId },
+      }),
+    [append],
+  );
+
+  const unarchiveTask = useCallback(
+    async (taskId: string): Promise<LogEntry> =>
+      append({
+        type: 'task.unarchived',
+        actor: { type: 'user' },
+        payload: { task_id: taskId },
+      }),
+    [append],
+  );
+
   return {
     canWrite: status === 'ready',
     createTask,
@@ -157,5 +208,9 @@ export function useTaskWrites(): TaskWrites {
     restoreSchedule,
     markSomeday,
     undoMarkSomeday,
+    scheduleToDay,
+    unschedule,
+    archiveTask,
+    unarchiveTask,
   };
 }

@@ -151,6 +151,15 @@ test('the Inbox screen, with captures', async ({ page }) => {
   await expect(page).toHaveScreenshot('inbox-captures.png');
 });
 
+test('the sort ritual', async ({ page }) => {
+  await openTasks(page);
+  await seed(page, ['Call contractor']);
+  await page.goto('/inbox/sort');
+  await expect(page.getByRole('region', { name: 'Next capture' })).toBeVisible();
+  await settle(page);
+  await expect(page).toHaveScreenshot('inbox-sort.png');
+});
+
 test('the Notes screen, Recent', async ({ page }) => {
   await openNotes(page);
   await writeNote(page, '## Measurements\n\nWidth is **92cm** at the turn.');
