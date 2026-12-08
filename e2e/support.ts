@@ -19,16 +19,42 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** A Monday at 09:00 UTC — the same Day in every timezone within ±14h of it. */
 export const FIXED_NOW = new Date('2026-09-28T09:00:00.000Z');
 
+/** The Day before it, for an install whose onboarding landed yesterday. */
+const DAY_BEFORE = new Date('2026-09-27T09:00:00.000Z');
+
+/**
+ * Go to a URL, stepping past the first run if this install has not seen it.
+ *
+ * Onboarding is the app's first page (`06-flows/onboarding.md`), so every spec
+ * that assumes a working app starts by declining it — which seeds the Areas and
+ * lands on the Day, exactly as a real skip does.
+ */
+async function startAt(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  const seen = await page.evaluate(
+    () => window.localStorage.getItem('small-wins.onboarding') === 'done',
+  );
+  if (seen) {
+    return;
+  }
+  await page.waitForURL((candidate) => new URL(candidate).pathname === '/welcome', {
+    timeout: 5_000,
+  });
+  await page.getByRole('button', { name: 'Just let me in' }).click();
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+  await page.goto(url);
+}
+
 export async function openCalendar(page: Page): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
-  await page.goto('/');
+  await startAt(page, '/');
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 }
 
 /** The Week, reached the way the query string reaches it. */
 export async function openWeek(page: Page): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
-  await page.goto('/?view=week');
+  await startAt(page, '/?view=week');
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
   await expect(page.getByText(/^Week \d+ ·/)).toBeVisible();
 }
@@ -36,7 +62,7 @@ export async function openWeek(page: Page): Promise<void> {
 /** The Month, reached the same way. */
 export async function openMonth(page: Page): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
-  await page.goto('/?view=month');
+  await startAt(page, '/?view=month');
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
   await expect(page.getByText(/^[A-Z][a-z]+ \d{4}$/)).toBeVisible();
 }
@@ -44,15 +70,30 @@ export async function openMonth(page: Page): Promise<void> {
 /** The Year, reached the same way, and it prints the year and nothing else. */
 export async function openYear(page: Page): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
-  await page.goto('/?view=year');
+  await startAt(page, '/?view=year');
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
   await expect(page.getByText(/^20\d{2}$/)).toBeVisible();
+}
+
+/**
+ * A Day view for an install that onboarded **yesterday**.
+ *
+ * Onboarding suppresses the ritual on the day it lands (`06-flows/onboarding.md`
+ * §Screen 7), so a spec about the morning plan has to arrive after that Day. The
+ * skip writes a `day.plan_skipped` for the 27th; the Day under test is the 28th.
+ */
+export async function openCalendarTheDayAfterOnboarding(page: Page): Promise<void> {
+  await page.clock.setFixedTime(DAY_BEFORE);
+  await startAt(page, '/');
+  await page.clock.setFixedTime(FIXED_NOW);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 }
 
 export async function openTasks(page: Page): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
   // The Calendar is the entry route now; Tasks is a place you navigate to.
-  await page.goto('/tasks');
+  await startAt(page, '/tasks');
   await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
   // The capture field is enabled only once the log has opened, which is the
   // app's own signal that a write will survive.

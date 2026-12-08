@@ -349,8 +349,16 @@ export function selectDayView(state: DayViewState, params: DayViewParams): DayVi
   const offset = params.tz_offset_minutes ?? 0;
   const record = state.days.get(date);
 
+  /**
+   * An event's Day is **derived from `start`** (`domain/atoms/calendar-event.ts`),
+   * so it is re-derived here rather than trusted: `calendar.updated` may move an
+   * event across the boundary, and its payload carries no `day` to amend
+   * (`02-architecture/event-log.md`).
+   */
   const events = state.events
-    .filter((event) => !event.deleted && event.day === date)
+    .filter((event) => !event.deleted)
+    .map((event) => ({ ...event, day: localDayOf(event.start, offset) }))
+    .filter((event) => event.day === date)
     .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 
   const tasks_scheduled = state.tasks.filter(

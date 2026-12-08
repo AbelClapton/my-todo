@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import {
   capture,
   openCalendar,
+  openCalendarTheDayAfterOnboarding,
   openDeferSheet,
   openTasks,
   rowFor,
@@ -79,6 +80,31 @@ test('the Day opens with a Daily Note, and a new event lands on the axis', async
   // The block on the axis, and the now line that now names it.
   await expect(page.getByLabel('Timeline').getByText('Design review')).toBeVisible();
   await expect(page.getByText(/Design review in \d+ min/)).toBeVisible();
+});
+
+test('an in-app event opens its detail and can be edited', async ({ page }) => {
+  await openCalendar(page);
+
+  await page.getByRole('link', { name: 'New event' }).click();
+  await page.getByLabel('Title').fill('Design review');
+  await page.getByRole('button', { name: 'Add event' }).click();
+
+  // The block on the axis is the way into the detail.
+  await page.getByRole('link', { name: 'Open Design review' }).click();
+  await expect(page.getByRole('heading', { name: 'Design review' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit event' })).toBeVisible();
+  await page.getByLabel('Title').fill('Design review, moved');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  // The detail shows the new title, and the Day does too.
+  await expect(page.getByRole('heading', { name: 'Design review, moved' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the day' }).click();
+  await expect(page.getByLabel('Timeline').getByText('Design review, moved')).toBeVisible();
+  await expect(page.getByLabel('Timeline').getByText('Design review', { exact: true })).toHaveCount(
+    0,
+  );
 });
 
 test('capture, complete and undo', async ({ page }) => {
@@ -234,7 +260,7 @@ test.describe('the attention budget', () => {
   test.use({ timezoneId: 'UTC' });
 
   test('the morning plan greets at nine, and spends the hour doing it', async ({ page }) => {
-    await openCalendar(page);
+    await openCalendarTheDayAfterOnboarding(page);
     await expect(page.getByRole('link', { name: 'Plan' })).toBeVisible();
 
     // Showing it consumed the hour's slot (`03-experience/attention-budget.md`), and
@@ -247,7 +273,7 @@ test.describe('the attention budget', () => {
   test('opening the plan deliberately costs nothing', async ({ page }) => {
     // A user-initiated surface is not a nudge (ADR 0013), so a direct route takes
     // no slot: the invitation is still there when they come back.
-    await openCalendar(page);
+    await openCalendarTheDayAfterOnboarding(page);
     await page.goto('/plan');
     await expect(page.getByRole('heading', { name: 'Plan today' })).toBeVisible();
     await page.goto('/');

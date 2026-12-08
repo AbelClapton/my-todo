@@ -1,23 +1,19 @@
 import {
-  BookOpen,
-  Briefcase,
   Calendar,
   Check,
   Clock,
-  HeartPulse,
-  House,
   Paperclip,
   Timer,
   User,
 } from 'lucide-react';
-import type { ComponentType, RefObject } from 'react';
+import type { RefObject } from 'react';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 
 import { Link } from '@tanstack/react-router';
 
 import type { Task } from '@/domain/atoms/task';
-import { BUILT_IN_AREA_IDS } from '@/domain/layers/area';
 import type { TaskListRow } from '@/projections/task-list';
+import { AREA_GLYPHS, type Glyph } from '@/ui/components/area-glyph';
 import { easing, iconSize } from '@/ui/tokens';
 import { usePrefersReducedMotion } from '@/ui/use-reduced-motion';
 
@@ -46,27 +42,6 @@ import { SwipeSurface } from './swipe-surface';
 
 /** Glyphs at `icon-xs` — inline with `type-footnote`, which is the line they sit in. */
 const MARK_SIZE = iconSize['icon-xs'];
-
-type Glyph = ComponentType<{
-  readonly className?: string;
-  readonly size?: number;
-  readonly role?: string;
-  readonly 'aria-label'?: string;
-  readonly 'aria-hidden'?: boolean;
-}>;
-
-/**
- * Only the **four seeded Areas** draw a glyph, and they bind to **ids** rather
- * than names, which is what makes a rename safe (ADR 0022). Inbox and every
- * user-created Area are name-only — and Inbox is where capture puts everything,
- * so the glyphless case is the common one.
- */
-const AREA_GLYPHS: ReadonlyMap<string, Glyph> = new Map<string, Glyph>([
-  [BUILT_IN_AREA_IDS.health, HeartPulse],
-  [BUILT_IN_AREA_IDS.work, Briefcase],
-  [BUILT_IN_AREA_IDS.home, House],
-  [BUILT_IN_AREA_IDS.learning, BookOpen],
-]);
 
 type Mark = { readonly key: string; readonly label: string; readonly Glyph: Glyph };
 

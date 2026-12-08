@@ -13,8 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ShutdownRouteImport } from './routes/shutdown'
 import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as EventEventIdRouteImport } from './routes/event.$eventId'
 import { Route as EventNewRouteImport } from './routes/event.new'
 import { Route as TaskTaskIdRouteImport } from './routes/task.$taskId'
+import { Route as EventEventIdIndexRouteImport } from './routes/event.$eventId.index'
+import { Route as EventEventIdEditRouteImport } from './routes/event.$eventId.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,6 +40,16 @@ const TasksRoute = TasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventEventIdRoute = EventEventIdRouteImport.update({
+  id: '/event/$eventId',
+  path: '/event/$eventId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EventNewRoute = EventNewRouteImport.update({
   id: '/event/new',
   path: '/event/new',
@@ -46,22 +60,39 @@ const TaskTaskIdRoute = TaskTaskIdRouteImport.update({
   path: '/task/$taskId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventEventIdIndexRoute = EventEventIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EventEventIdRoute,
+} as any)
+const EventEventIdEditRoute = EventEventIdEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => EventEventIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
   '/tasks': typeof TasksRoute
+  '/welcome': typeof WelcomeRoute
+  '/event/$eventId': typeof EventEventIdRouteWithChildren
   '/event/new': typeof EventNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
+  '/event/$eventId/edit': typeof EventEventIdEditRoute
+  '/event/$eventId/': typeof EventEventIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
   '/tasks': typeof TasksRoute
+  '/welcome': typeof WelcomeRoute
   '/event/new': typeof EventNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
+  '/event/$eventId/edit': typeof EventEventIdEditRoute
+  '/event/$eventId': typeof EventEventIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -69,23 +100,49 @@ export interface FileRoutesById {
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
   '/tasks': typeof TasksRoute
+  '/welcome': typeof WelcomeRoute
+  '/event/$eventId': typeof EventEventIdRouteWithChildren
   '/event/new': typeof EventNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
+  '/event/$eventId/edit': typeof EventEventIdEditRoute
+  '/event/$eventId/': typeof EventEventIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/plan' | '/shutdown' | '/tasks' | '/event/new' | '/task/$taskId'
+    | '/'
+    | '/plan'
+    | '/shutdown'
+    | '/tasks'
+    | '/welcome'
+    | '/event/$eventId'
+    | '/event/new'
+    | '/task/$taskId'
+    | '/event/$eventId/edit'
+    | '/event/$eventId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/plan' | '/shutdown' | '/tasks' | '/event/new' | '/task/$taskId'
+  to:
+    | '/'
+    | '/plan'
+    | '/shutdown'
+    | '/tasks'
+    | '/welcome'
+    | '/event/new'
+    | '/task/$taskId'
+    | '/event/$eventId/edit'
+    | '/event/$eventId'
   id:
     | '__root__'
     | '/'
     | '/plan'
     | '/shutdown'
     | '/tasks'
+    | '/welcome'
+    | '/event/$eventId'
     | '/event/new'
     | '/task/$taskId'
+    | '/event/$eventId/edit'
+    | '/event/$eventId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -93,6 +150,8 @@ export interface RootRouteChildren {
   PlanRoute: typeof PlanRoute
   ShutdownRoute: typeof ShutdownRoute
   TasksRoute: typeof TasksRoute
+  WelcomeRoute: typeof WelcomeRoute
+  EventEventIdRoute: typeof EventEventIdRouteWithChildren
   EventNewRoute: typeof EventNewRoute
   TaskTaskIdRoute: typeof TaskTaskIdRoute
 }
@@ -127,6 +186,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/event/$eventId': {
+      id: '/event/$eventId'
+      path: '/event/$eventId'
+      fullPath: '/event/$eventId'
+      preLoaderRoute: typeof EventEventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/event/new': {
       id: '/event/new'
       path: '/event/new'
@@ -141,14 +214,44 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TaskTaskIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/event/$eventId/': {
+      id: '/event/$eventId/'
+      path: '/'
+      fullPath: '/event/$eventId/'
+      preLoaderRoute: typeof EventEventIdIndexRouteImport
+      parentRoute: typeof EventEventIdRoute
+    }
+    '/event/$eventId/edit': {
+      id: '/event/$eventId/edit'
+      path: '/edit'
+      fullPath: '/event/$eventId/edit'
+      preLoaderRoute: typeof EventEventIdEditRouteImport
+      parentRoute: typeof EventEventIdRoute
+    }
   }
 }
+
+interface EventEventIdRouteChildren {
+  EventEventIdEditRoute: typeof EventEventIdEditRoute
+  EventEventIdIndexRoute: typeof EventEventIdIndexRoute
+}
+
+const EventEventIdRouteChildren: EventEventIdRouteChildren = {
+  EventEventIdEditRoute: EventEventIdEditRoute,
+  EventEventIdIndexRoute: EventEventIdIndexRoute,
+}
+
+const EventEventIdRouteWithChildren = EventEventIdRoute._addFileChildren(
+  EventEventIdRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PlanRoute: PlanRoute,
   ShutdownRoute: ShutdownRoute,
   TasksRoute: TasksRoute,
+  WelcomeRoute: WelcomeRoute,
+  EventEventIdRoute: EventEventIdRouteWithChildren,
   EventNewRoute: EventNewRoute,
   TaskTaskIdRoute: TaskTaskIdRoute,
 }

@@ -32,6 +32,7 @@ import {
   midnightTopPx,
   minutesSinceBoundary,
   type AxisItem,
+  type AxisMark,
 } from './timeline';
 
 /**
@@ -61,13 +62,28 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
   useDayOpen(view, { isToday: day.isToday, tzOffsetMinutes: day.tzOffsetMinutes });
   useCalendarZoom('day', day.date);
 
-  const band: readonly { readonly id: string; readonly title: string; readonly hint: string }[] = [
+  const band: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly hint: string;
+    readonly kind: 'event' | 'task';
+  }[] = [
     ...view.events
       .filter((event) => event.all_day)
-      .map((event) => ({ id: event.id, title: event.title, hint: 'All day' })),
+      .map((event) => ({
+        id: event.id,
+        title: event.title,
+        hint: 'All day',
+        kind: 'event' as const,
+      })),
     ...view.tasks_scheduled
       .filter((task) => task.scheduled_time === undefined && task.state === 'open')
-      .map((task) => ({ id: task.id, title: task.title, hint: 'No time' })),
+      .map((task) => ({
+        id: task.id,
+        title: task.title,
+        hint: 'No time',
+        kind: 'task' as const,
+      })),
   ];
 
   const axisItems: readonly AxisItem[] = [
@@ -170,12 +186,29 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
 
       {band.length === 0 ? null : (
         <section aria-label="All day" className="flex flex-col gap-space-1">
-          {band.map((item) => (
-            <div key={item.id} className="flex min-h-control-md items-center gap-space-3">
-              <span className="min-w-0 flex-1 text-type-body text-text-primary">{item.title}</span>
-              <span className="text-type-footnote text-text-secondary">{item.hint}</span>
-            </div>
-          ))}
+          {band.map((item) =>
+            item.kind === 'event' ? (
+              <Link
+                key={item.id}
+                to="/event/$eventId"
+                params={{ eventId: item.id }}
+                aria-label={`Open ${item.title}`}
+                className={`flex min-h-control-md items-center gap-space-3 rounded-md ${FOCUS_RING}`}
+              >
+                <span className="min-w-0 flex-1 text-type-body text-text-primary">
+                  {item.title}
+                </span>
+                <span className="text-type-footnote text-text-secondary">{item.hint}</span>
+              </Link>
+            ) : (
+              <div key={item.id} className="flex min-h-control-md items-center gap-space-3">
+                <span className="min-w-0 flex-1 text-type-body text-text-primary">
+                  {item.title}
+                </span>
+                <span className="text-type-footnote text-text-secondary">{item.hint}</span>
+              </div>
+            ),
+          )}
         </section>
       )}
 
@@ -333,9 +366,10 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
  * answering the app. Opening `/plan` or `/shutdown` from elsewhere costs nothing
  * (ADR 0013).
  *
- * **`hasOnboarded` is `true`.** Onboarding (Phase 0 step 0.7) does not exist yet, so
- * a flag that is always true is the honest reading of "the plan is suppressed until
- * onboarding finishes": there is nothing to finish.
+ * **`hasOnboarded` is `true`.** The first-run gate (`routes/__root.tsx`) has already
+ * run the flow on an install that had not seen it, so by the time the Day renders
+ * the answer is yes — and `ritualInvitation` keeps the parameter for the Day the
+ * app gains a "Reset onboarding" that reopens it.
  */
 function useRitualInvitation(view: DayView, hour: number): FiringId | null {
   const [now] = useState(() => new Date().toISOString());
@@ -446,25 +480,7 @@ function Timeline({
             className="absolute inset-y-space-0 left-space-10 right-space-0"
           >
             {cluster.marks.map((mark) => (
-              <div
-                key={mark.id}
-                className={[
-                  'absolute overflow-hidden rounded-sm border px-space-2',
-                  mark.kind === 'event'
-                    ? 'border-border-default bg-surface-2 text-text-primary'
-                    : 'border-accent-default bg-accent-subtle text-accent-text',
-                ].join(' ')}
-                style={{
-                  top: mark.topPx,
-                  height: mark.heightPx,
-                  // A 1px seam is what makes a split countable rather than merely
-                  // seen (`05-modules/calendar.md` §Concurrent items).
-                  left: `calc(${(mark.lane * 100) / mark.lanes}% + ${mark.lane === 0 ? '0px' : '1px'})`,
-                  width: `calc(${100 / mark.lanes}% - 1px)`,
-                }}
-              >
-                <span className="line-clamp-1 text-type-footnote">{mark.title}</span>
-              </div>
+              <Mark key={mark.id} mark={mark} />
             ))}
             {cluster.overflow === 0 ? null : (
               <span
@@ -477,6 +493,47 @@ function Timeline({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * One mark on the axis. **An event is a link to its detail** — the surface that
+ * carries Edit (`05-modules/calendar.md` §Surfaces) — and a scheduled task is not,
+ * because a task's detail is the Tasks mode's screen.
+ */
+function Mark({ mark }: { readonly mark: AxisMark }) {
+  const className = [
+    'absolute overflow-hidden rounded-sm border px-space-2',
+    mark.kind === 'event'
+      ? 'border-border-default bg-surface-2 text-text-primary'
+      : 'border-accent-default bg-accent-subtle text-accent-text',
+  ].join(' ');
+
+  const style = {
+    top: mark.topPx,
+    height: mark.heightPx,
+    // A 1px seam is what makes a split countable rather than merely seen
+    // (`05-modules/calendar.md` §Concurrent items).
+    left: `calc(${(mark.lane * 100) / mark.lanes}% + ${mark.lane === 0 ? '0px' : '1px'})`,
+    width: `calc(${100 / mark.lanes}% - 1px)`,
+  };
+
+  const label = <span className="line-clamp-1 text-type-footnote">{mark.title}</span>;
+
+  return mark.kind === 'event' ? (
+    <Link
+      to="/event/$eventId"
+      params={{ eventId: mark.id }}
+      aria-label={`Open ${mark.title}`}
+      className={className}
+      style={style}
+    >
+      {label}
+    </Link>
+  ) : (
+    <div className={className} style={style}>
+      {label}
     </div>
   );
 }

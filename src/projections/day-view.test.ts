@@ -185,6 +185,23 @@ describe('day_view', () => {
     expect(view.events.map((event) => event.title)).toEqual(['Offsite', 'Retro']);
   });
 
+  it('moves an event to the Day its new start falls on', async () => {
+    const log = await seed();
+    await log.append({
+      type: 'calendar.updated',
+      actor: { type: 'user' },
+      payload: { event_id: taskIdFor(20), start: '2026-09-29T15:00:00.000Z' },
+    });
+
+    // The update carries no `day`, so the Day has to come from the start.
+    expect(computeDayView(log.entries(), { date: TODAY }).events.map((event) => event.title)).toEqual(
+      ['Offsite'],
+    );
+    const tomorrow = computeDayView(log.entries(), { date: '2026-09-29' });
+    expect(tomorrow.events.map((event) => event.title)).toEqual(['Tomorrow standup', 'Retro']);
+    expect(tomorrow.events[1]?.day).toBe('2026-09-29');
+  });
+
   it('separates the tasks placed on the day from the ones finished on it', async () => {
     const log = await seed();
     const view = computeDayView(log.entries(), { date: TODAY });

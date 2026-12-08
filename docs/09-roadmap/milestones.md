@@ -22,16 +22,16 @@ locally, with a real event log underneath.
 
 Criteria:
 
-- [ ] Event log schema exists in SQLite.
-- [ ] All `task.*` event types are defined.
-- [ ] All `day.*` event types are defined (`day.opened` at minimum).
-- [ ] `append(entry)` writes to the log.
-- [ ] `task_list` projection computes from the log.
-- [ ] Tasks mode renders, with `row-default` and `row-rich` rows.
-- [ ] Swipe right completes; swipe left defers.
-- [ ] Completion is undoable within 5 seconds.
-- [ ] Onboarding flow runs seven screens.
-- [ ] No arbitrary Tailwind values pass the linter.
+- [x] Event log schema exists in SQLite.
+- [x] All `task.*` event types are defined.
+- [x] All `day.*` event types are defined (`day.opened` at minimum).
+- [x] `append(entry)` writes to the log.
+- [x] `task_list` projection computes from the log.
+- [x] Tasks mode renders, with `row-default` and `row-rich` rows.
+- [x] Swipe right completes; swipe left defers.
+- [x] Completion is undoable within 5 seconds.
+- [x] Onboarding flow runs seven screens.
+- [x] No arbitrary Tailwind values pass the linter.
 
 ### M1 — The Day
 
@@ -40,15 +40,15 @@ atomic unit.
 
 Criteria:
 
-- [ ] Day projection computes from the log.
-- [ ] Calendar day, week, month, and year views render.
-- [ ] Daily Note is auto-created.
-- [ ] In-app events can be created and edited.
-- [ ] Attention budget queues and caps nudges.
-- [ ] Shutdown flow runs three prompts and commits.
-- [ ] Morning plan runs and commits three tasks.
-- [ ] Now line updates from the day projection.
-- [ ] Onboarding skip lands on the Calendar day view with default
+- [x] Day projection computes from the log.
+- [x] Calendar day, week, month, and year views render.
+- [x] Daily Note is auto-created.
+- [x] In-app events can be created and edited.
+- [x] Attention budget queues and caps nudges.
+- [x] Shutdown flow runs three prompts and commits.
+- [x] Morning plan runs and commits three tasks.
+- [x] Now line updates from the day projection.
+- [x] Onboarding skip lands on the Calendar day view with default
       Areas seeded.
 
 ### M2 — Four modes
