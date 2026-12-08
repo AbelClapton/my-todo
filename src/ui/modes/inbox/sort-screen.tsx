@@ -2,10 +2,13 @@ import { Link } from '@tanstack/react-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { SwipeSurface } from '@/ui/components/swipe-surface';
+import { AttachSheet } from '@/ui/components/attach-sheet';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
 import { useInbox } from '@/ui/data/use-inbox';
 import { useToday } from '@/ui/data/use-today';
 import { useTaskWrites } from '@/ui/modes/tasks/use-task-writes';
+import { BUILT_IN_AREA_IDS } from '@/domain/layers/area';
 
 /**
  * The sort ritual (`06-flows/capture.md` §The sort ritual).
@@ -25,7 +28,6 @@ import { useTaskWrites } from '@/ui/modes/tasks/use-task-writes';
  * sweep works on a phone and a desktop alike.
  */
 type Choice = 'today' | 'someday' | 'remove';
-
 type ToastState = {
   readonly message: string;
   readonly undo: () => Promise<void>;
@@ -36,6 +38,7 @@ export function InboxSortScreen() {
   const today = useToday();
   const writes = useTaskWrites();
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [attaching, setAttaching] = useState(false);
 
   const task = inbox.tasks[0];
 
@@ -74,6 +77,39 @@ export function InboxSortScreen() {
     [canWrite, task, today, writes],
   );
 
+  /**
+   * Attach gives the capture a home, and that is a classification: the task
+   * leaves the inbox because it now has an Area or a Person, which is what
+   * `capture.md` means by "a sort-ritual gesture classifies".
+   */
+  const attach = useCallback(
+    async (pick: { readonly areaId: string } | { readonly personId: string }) => {
+      if (task === undefined || !canWrite) {
+        return;
+      }
+      const taskId = task.id;
+      setAttaching(false);
+      if ('areaId' in pick) {
+        await writes.reassignArea(taskId, pick.areaId);
+        setToast({
+          message: 'Attached to an Area. Undo?',
+          undo: async () => {
+            await writes.reassignArea(taskId, BUILT_IN_AREA_IDS.inbox);
+          },
+        });
+      } else {
+        await writes.linkPerson(taskId, pick.personId);
+        setToast({
+          message: 'Attached to a Person. Undo?',
+          undo: async () => {
+            await writes.unlinkPerson(taskId, pick.personId);
+          },
+        });
+      }
+    },
+    [canWrite, task, writes],
+  );
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -86,6 +122,9 @@ export function InboxSortScreen() {
       } else if (key === 'd') {
         event.preventDefault();
         void act('someday');
+      } else if (key === 'a') {
+        event.preventDefault();
+        setAttaching(true);
       } else if (key === 'x') {
         event.preventDefault();
         void act('remove');
@@ -122,12 +161,21 @@ export function InboxSortScreen() {
             {inbox.tasks.length} left
           </p>
 
-          <section
-            aria-label="Next capture"
-            className="flex min-h-row-rich items-center rounded-lg border border-border-subtle bg-surface-1 p-space-5"
+          <SwipeSurface
+            variant="card"
+            disabled={!canWrite}
+            onSwipeRight={() => void act('today')}
+            onSwipeLeft={() => void act('someday')}
+            onSwipeUp={() => setAttaching(true)}
+            onSwipeDown={() => void act('remove')}
           >
-            <p className="min-w-0 flex-1 text-type-title-3 text-text-primary">{task.title}</p>
-          </section>
+            <section
+              aria-label="Next capture"
+              className="flex min-h-row-rich items-center rounded-lg border border-border-subtle bg-surface-1 p-space-5"
+            >
+              <p className="min-w-0 flex-1 text-type-title-3 text-text-primary">{task.title}</p>
+            </section>
+          </SwipeSurface>
 
           <div className="flex flex-col">
             <RitualButton onClick={() => void act('today')} disabled={!canWrite}>
@@ -142,6 +190,18 @@ export function InboxSortScreen() {
           </div>
         </>
       )}
+
+      <AttachSheet
+        open={attaching}
+        onOpenChange={setAttaching}
+        {...(task === undefined ? {} : { currentAreaId: task.area_id })}
+        onPickArea={(areaId) => {
+          void attach({ areaId });
+        }}
+        onPickPerson={(personId) => {
+          void attach({ personId });
+        }}
+      />
 
       {toast === null ? null : (
         <Toast

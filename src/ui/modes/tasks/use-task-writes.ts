@@ -50,6 +50,10 @@ export type TaskWrites = {
   /** The sort ritual's "Remove": out of the inbox, and reversible. */
   readonly archiveTask: (taskId: string) => Promise<LogEntry>;
   readonly unarchiveTask: (taskId: string) => Promise<LogEntry>;
+  /** The attach sheet: an Area or a Person is what a task can be given. */
+  readonly reassignArea: (taskId: string, areaId: string) => Promise<LogEntry>;
+  readonly linkPerson: (taskId: string, personId: string) => Promise<LogEntry>;
+  readonly unlinkPerson: (taskId: string, personId: string) => Promise<LogEntry>;
 };
 
 export function useTaskWrites(): TaskWrites {
@@ -198,6 +202,36 @@ export function useTaskWrites(): TaskWrites {
     [append],
   );
 
+  const reassignArea = useCallback(
+    async (taskId: string, areaId: string): Promise<LogEntry> =>
+      append({
+        type: 'task.reassigned_area',
+        actor: { type: 'user' },
+        payload: { task_id: taskId, area_id: areaId },
+      }),
+    [append],
+  );
+
+  const linkPerson = useCallback(
+    async (taskId: string, personId: string): Promise<LogEntry> =>
+      append({
+        type: 'task.linked_person',
+        actor: { type: 'user' },
+        payload: { task_id: taskId, person_id: personId },
+      }),
+    [append],
+  );
+
+  const unlinkPerson = useCallback(
+    async (taskId: string, personId: string): Promise<LogEntry> =>
+      append({
+        type: 'task.unlinked_person',
+        actor: { type: 'user' },
+        payload: { task_id: taskId, person_id: personId },
+      }),
+    [append],
+  );
+
   return {
     canWrite: status === 'ready',
     createTask,
@@ -212,5 +246,8 @@ export function useTaskWrites(): TaskWrites {
     unschedule,
     archiveTask,
     unarchiveTask,
+    reassignArea,
+    linkPerson,
+    unlinkPerson,
   };
 }

@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-import { captureNote, openHabits, openInbox, openNotes, openTasks, pullDown, seed } from './support';
+import {
+  captureNote,
+  createHabit,
+  openHabits,
+  openInbox,
+  openNotes,
+  openTasks,
+  pullDown,
+  seed,
+  swipeBy,
+  writeNote,
+} from './support';
 
 /**
  * Capture and the inbox (`06-flows/capture.md`).
@@ -114,9 +125,57 @@ test('eleven captures fire the inbox ritual, and the sweep classifies one', asyn
   await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Capture 1');
 });
 
-test('the sweep takes the direction keys as well as the buttons', async ({ page }) => {
+test('A on a note row opens its attach picker', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+
+  await openNotes(page);
+  await writeNote(page, 'Felt sharp this morning.');
+  const row = page.locator('ul > li', { hasText: 'Felt sharp this morning.' });
+  await row.getByRole('link').first().focus();
+  await page.keyboard.press('a');
+
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Meditate' }).click();
+  await expect(page.getByRole('status')).toContainText('Attached. Undo?');
+});
+
+test('the ritual card takes the four swipes', async ({ page }) => {
   await openTasks(page);
-  await seed(page, ['Sort one', 'Sort two']);
+  await seed(page, ['Swipe one', 'Swipe two']);
+  await page.goto('/inbox/sort');
+
+  const card = page.getByRole('region', { name: 'Next capture' });
+  await expect(card).toContainText('Swipe one');
+
+  // Right is Today; the card stays and the next capture takes its place.
+  await swipeBy(page, card, 160, 0);
+  await expect(page.getByRole('status')).toContainText('Scheduled for today. Undo?');
+  await expect(card).toContainText('Swipe two');
+
+  // Down is Remove — an archive, never a delete.
+  await swipeBy(page, card, 0, 160);
+  await expect(page.getByRole('status')).toContainText('Removed from Inbox. Undo?');
+  await expect(page.getByRole('heading', { name: 'The inbox is sorted.' })).toBeVisible();
+});
+
+test('Attach gives a capture an Area, which is a classification', async ({ page }) => {
+  await openTasks(page);
+  await seed(page, ['Attach me']);
+  await page.goto('/inbox/sort');
+  await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Attach me');
+
+  await page.keyboard.press('a');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // The sheet leaves the Area the capture is already in out of the list.
+  await expect(page.getByRole('button', { name: 'Inbox' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Health' }).click();
+
+  await expect(page.getByRole('status')).toContainText('Attached to an Area. Undo?');
+  await expect(page.getByRole('heading', { name: 'The inbox is sorted.' })).toBeVisible();
+});
+
+test('the sweep takes the direction keys as well as the buttons', async ({ page }) => {  await openTasks(page);  await seed(page, ['Sort one', 'Sort two']);
 
   await page.goto('/inbox/sort');
   await expect(page.getByRole('region', { name: 'Next capture' })).toContainText('Sort one');

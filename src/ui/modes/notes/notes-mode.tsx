@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import type { AttachmentTarget } from '@/domain/events/note';
 import type { AttachmentKind, NoteListRow, NoteScope } from '@/projections/note-list';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
@@ -8,9 +9,11 @@ import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
 import { useAreas } from '@/ui/data/use-areas';
 import { useCaptureNote } from '@/ui/data/use-capture-note';
+import { useLog } from '@/ui/data/use-log';
 import { formatDay } from '@/ui/format';
 import { rowHeight } from '@/ui/tokens';
 
+import { AttachmentPicker } from './attachment-picker';
 import { editedStamp, noteRowText } from './notes';
 import {
   useAttachmentLabel,
@@ -56,6 +59,13 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
 
   const capture = useCaptureReveal();
   const noteCapture = useCaptureNote();
+  const { append } = useLog();
+  /** The note whose "attach" sheet is open, or `null`. */
+  const [moving, setMoving] = useState<NoteListRow | null>(null);
+  const [moveToast, setMoveToast] = useState<{
+    readonly message: string;
+    readonly undo: () => Promise<void>;
+  } | null>(null);
 
   const today = useToday();
   useEnsureDailyNote(today);
@@ -69,8 +79,37 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
   const { areas } = useAreas();
   const people = usePeople();
 
-  const needle = query.trim().toLowerCase();
-  const shown = useMemo(
+  /**
+   * The row's attach door. `gesture-vocabulary.md` gives the Note list swipe ↑
+   * for attach; the keyboard equivalent (`A`) is the path that exists, because a
+   * vertical drag on a row is how a phone scrolls this list and taking it away
+   * would cost more than the gesture is worth. The row's own element carries the
+   * key, so it works wherever focus already is.
+   */
+  const move = useCallback(
+    async (note: NoteListRow['note'], to: AttachmentTarget) => {
+      const from = note.attached_to;
+      setMoving(null);
+      await append({
+        type: 'note.reattached',
+        actor: { type: 'user' },
+        payload: { note_id: note.id, from, to },
+      });
+      setMoveToast({
+        message: 'Attached. Undo?',
+        undo: async () => {
+          await append({
+            type: 'note.reattached',
+            actor: { type: 'user' },
+            payload: { note_id: note.id, from: to, to: from },
+          });
+        },
+      });
+    },
+    [append],
+  );
+
+  const needle = query.trim().toLowerCase();  const shown = useMemo(
     () =>
       needle === ''
         ? rows
@@ -217,13 +256,44 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
                 row={row}
                 chip={label(row.note.attached_to)}
                 now={Date.now()}
+                onAttach={() => setMoving(row)}
               />
             ))}
           </ul>
         )}
       </div>
 
-      {noteCapture.captured ? (
+      <AttachmentPicker
+        open={moving !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMoving(null);
+          }
+        }}
+        {...(moving === null ? {} : { current: moving.note.attached_to })}
+        onPick={(target) => {
+          if (moving !== null) {
+            void move(moving.note, target);
+          }
+        }}
+      />
+
+      {moveToast === null ? null : (
+        <Toast
+          message={moveToast.message}
+          holdMs={TOAST_HOLDS.undo}
+          onDismiss={() => setMoveToast(null)}
+          actionLabel="Undo"
+          onAction={() => {
+            void (async () => {
+              await moveToast.undo();
+              setMoveToast(null);
+            })();
+          }}
+        />
+      )}
+
+      {moveToast === null && noteCapture.captured ? (
         <Toast
           message="Captured to Inbox"
           holdMs={TOAST_HOLDS.confirm}
@@ -238,15 +308,28 @@ function NoteRowItem({
   row,
   chip,
   now,
+  onAttach,
 }: {
   readonly row: NoteListRow;
   readonly chip: string;
   readonly now: number;
+  readonly onAttach: () => void;
 }) {
   const text = noteRowText(row.note);
 
   return (
-    <li>
+    <li
+      onKeyDown={(event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey) {
+          return;
+        }
+        if (event.key.toLowerCase() !== 'a') {
+          return;
+        }
+        event.preventDefault();
+        onAttach();
+      }}
+    >
       <Link
         to="/notes/$noteId"
         params={{ noteId: row.note.id }}

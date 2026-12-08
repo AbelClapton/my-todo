@@ -111,6 +111,31 @@ describe('inbox', () => {
     expect(computeInbox(log.entries()).tasks).toEqual([]);
   });
 
+  it('drops a task once it is attached to an Area, a Person, or a parent', async () => {
+    const log = createTestLog();
+    await createdTask(log, 1, 'A');
+    await createdTask(log, 2, 'B');
+    await createdTask(log, 3, 'C');
+
+    await log.append({
+      type: 'task.reassigned_area',
+      actor: { type: 'user' },
+      payload: { task_id: taskIdFor(1), area_id: BUILT_IN_AREA_IDS.health },
+    });
+    await log.append({
+      type: 'task.linked_person',
+      actor: { type: 'user' },
+      payload: { task_id: taskIdFor(2), person_id: taskIdFor(90) },
+    });
+    await log.append({
+      type: 'task.set_parent',
+      actor: { type: 'user' },
+      payload: { task_id: taskIdFor(3), parent_task_id: taskIdFor(91) },
+    });
+
+    expect(computeInbox(log.entries()).tasks).toEqual([]);
+  });
+
   it('drops a note once it is deleted', async () => {
     const log = createTestLog();
     const noteId = await createdNote(log, 1);

@@ -81,7 +81,9 @@ Params: `{ week_start }`.
 
 **`inbox`** — captures not yet classified: unparsed notes and
 unclassified tasks. A task is included when it has been created
-but not subsequently scheduled, archived, or completed. There is no
+but not subsequently scheduled, archived, or completed — and not since
+given an Area, a Person, or a parent task, because the sort ritual's
+Attach is a classification (`06-flows/capture.md`). There is no
 `source: 'capture'` marker to filter on — a captured task typed by
 the user is `source: 'user'` — so the projection reads lifecycle
 state, not provenance (ADR 0012).

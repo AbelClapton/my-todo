@@ -268,6 +268,14 @@ the help sheet (accessible via `?`).
 
 ### Platform notes
 
+**Vertical row swipes are not built, and the reason is the scroll.** A
+downward drag on a row is how a phone scrolls the Task or Note list, so
+the browser owns it; a row that claimed it would take the list's
+scrolling away with it. The four-direction surface exists and the sort
+ritual's card uses it — that card sits on a screen with nothing to
+scroll — while the rows' `A` and `X` carry attach and Someday, which is
+the fallback the invariant requires and the primary path on the web.
+
 - **iOS.** Swipe-from-left-edge is reserved for back. Never
   override. Swipe-to-reveal actions use the system-standard
   interaction where possible.

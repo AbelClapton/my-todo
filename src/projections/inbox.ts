@@ -2,6 +2,7 @@ import type { Note } from '@/domain/atoms/note';
 import type { Task } from '@/domain/atoms/task';
 import { UNPARSED_PREFIX } from '@/domain/capture';
 import type { LogEntry } from '@/domain/events';
+import { BUILT_IN_AREA_IDS } from '@/domain/layers/area';
 
 import { foldLog, type Fold, type Projection } from './framework';
 import { applyNoteEntry } from './note-fold';
@@ -56,8 +57,15 @@ export function applyInboxEntry(state: InboxState, entry: LogEntry): InboxState 
 
 /**
  * The doc's "created but not subsequently scheduled, archived, or completed",
- * plus the state the ritual's own left swipe writes: **Someday** is a way out of
- * the inbox, so a someday task is classified even though it is still open.
+ * plus the two things the sort ritual writes itself:
+ *
+ * - **Someday** is a way out of the inbox, so a someday task is classified even
+ *   though it is still open.
+ * - **Attaching** is a classification. The ritual's fourth gesture gives the
+ *   capture an Area, a Person, or a parent task, and `06-flows/capture.md` says
+ *   a capture leaves the inbox when a ritual gesture classifies it — so a task
+ *   that has been given any of those is no longer unsorted. Without this the
+ *   Attach swipe would leave the card in place and the ritual would loop.
  *
  * All three temporal fields count as "scheduled": `scheduled_day` is the ritual's
  * Today, and `due` or `defer` is a date someone chose deliberately.
@@ -67,7 +75,10 @@ export function isUnclassifiedTask(task: Task): boolean {
     task.state === 'open' &&
     task.scheduled_day === undefined &&
     task.due === undefined &&
-    task.defer === undefined
+    task.defer === undefined &&
+    task.people.length === 0 &&
+    task.parent_task_id === undefined &&
+    task.area_id === BUILT_IN_AREA_IDS.inbox
   );
 }
 

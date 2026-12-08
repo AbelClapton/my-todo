@@ -130,25 +130,39 @@ Captures leave the inbox in exactly three ways: **classified** (a
 sort-ritual gesture, or editing the note), **removed** (swipe down,
 §The sort ritual), or **left there**. Only the first is named above.
 
-**Note the ambiguity in "Remove"** (§The sort ritual). It "takes the
-capture out of the inbox, reversibly" and does not say what happens
-to the underlying note. It cannot be a delete — a capture that was
-never parsed is a note, and `05-modules/notes.md` and ADR 0016 give
-a note no removal state, which is why the note list's own swipe-down
-was disabled. Until this is resolved, read "Remove" as *removing the
-inbox marking*, not the note.
+**"Remove" is an archive, and it is the only reading that is not a
+delete.** ADR 0011 and ADR 0016 settle the ambiguity this doc left: a
+capture that was never parsed is a note, and a note has no removal
+state, so a note's swipe down stays disabled (with the warning haptic)
+while a task's is `task.archived`, reversible with `task.unarchived`.
+"Removing the inbox marking" is therefore a state on a task and nothing
+at all on a note.
+
+**Attaching is a classification too.** The ritual's fourth gesture
+gives the capture an Area or a Person, which takes it out of the inbox
+without a date; that is what makes the four gestures a sweep rather
+than three gestures and a no-op.
 
 ### The inbox
 
 Captures that could not be parsed, or that the user marked as "don't
 decide now," land in the inbox. The inbox is:
 
-- A list of unparsed notes and unclassified tasks.
-- Accessible from the Tasks mode (a filter) or via the command
-  palette.
+- A list of unparsed notes and unclassified tasks. **The two are
+  listed apart, because they leave by different doors**: a task is
+  classified by the sort ritual's gestures and a note by editing it
+  (ADR 0016 gives a note no `someday` and no removal state).
+- Accessible from the Tasks mode or via the command palette. It is a
+  screen of its own — a route with a link in the Tasks header — rather
+  than a Tasks scope: the matrix gives the Inbox a row and its own
+  gestures, and a queue reads differently from a scope over open tasks
+  (ADR 0028's scopes still partition those).
 - Surfaced by the sort ritual when it contains more than 10
   captures
-  (`03-experience/attention-budget.md`).
+  (`03-experience/attention-budget.md`). **The threshold counts
+  unclassified tasks**, because the ritual's four gestures are
+  task-shaped; counting notes would fire a nudge whose action cannot
+  act on most of what it counted.
 
 ### The sort ritual
 
@@ -166,6 +180,13 @@ Four gestures, no menus:
 - **Swipe down.** "Remove." Takes the capture out of the inbox,
   reversibly — never a delete. (Deleting is not a gesture; see
   `03-experience/gesture-vocabulary.md`.)
+
+**Two of the four doors are narrower than they read.** *Attach* opens a
+picker of **Area and Person** — the targets that exist; Goals are M4
+and a parent task has no picker anywhere. *Remove* is an archive, above.
+The card takes all four swipes, and the four actions are also buttons
+and the key map's own (`E`/`Space`, `D`, `A`, `X`), because every
+gesture needs a fallback and the keyboard is the web's primary path.
 
 The ritual ends when the inbox is empty or the user exits. Progress
 is not saved mid-ritual (each gesture commits immediately).

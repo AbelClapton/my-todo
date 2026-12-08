@@ -203,8 +203,25 @@ export async function openInbox(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Inbox', exact: true })).toBeVisible();
 }
 
-/**
- * A pull down on a list's background — the reveal gesture
+/** A swipe in any direction on any element, dispatched as a finger's events. */
+export async function swipeBy(
+  page: Page,
+  target: Locator,
+  dx: number,
+  dy: number,
+): Promise<void> {
+  const box = await target.boundingBox();
+  if (box === null) {
+    throw new Error('no element to swipe');
+  }
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await target.dispatchEvent('pointerdown', pointer(x, y));
+  await target.dispatchEvent('pointermove', pointer(x + dx, y + dy));
+  await target.dispatchEvent('pointerup', pointer(x + dx, y + dy));
+}
+
+/** A pull down on a list's background — the reveal gesture
  * (`03-experience/gesture-vocabulary.md` §Gesture-to-surface matrix).
  *
  * Dispatched rather than dragged for the same reason `swipe` is: the app ignores

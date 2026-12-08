@@ -6,6 +6,7 @@ import type { DateString } from '@/domain/ids';
 import type { TaskListRow, TaskScope } from '@/projections/task-list';
 
 import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
+import { AttachSheet } from '@/ui/components/attach-sheet';
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
@@ -71,6 +72,8 @@ export function TasksMode() {
   const [completing, setCompleting] = useState<TaskListRow | null>(null);
   /** The task the defer sheet is about, or `null` when it is closed. */
   const [deferring, setDeferring] = useState<Task | null>(null);
+  /** The task the attach sheet is about, or `null` when it is closed. */
+  const [attaching, setAttaching] = useState<Task | null>(null);
   const capture = useCaptureReveal();
   const reduced = usePrefersReducedMotion();
 
@@ -87,6 +90,9 @@ export function TasksMode() {
     restoreSchedule,
     markSomeday,
     undoMarkSomeday,
+    reassignArea,
+    linkPerson,
+    unlinkPerson,
   } = useTaskWrites();
 
   const dismissToast = useCallback(() => {
@@ -206,8 +212,36 @@ export function TasksMode() {
     [canWrite, markSomeday, undoMarkSomeday],
   );
 
-  const handleUndo = useCallback(async () => {
-    const undo = toast?.undo;
+  const handleAttach = useCallback(
+    async (task: Task, pick: { readonly areaId: string } | { readonly personId: string }) => {
+      if (!canWrite) {
+        return;
+      }
+      setAttaching(null);
+      if ('areaId' in pick) {
+        await reassignArea(task.id, pick.areaId);
+        setToast({
+          message: 'Attached to an Area. Undo?',
+          holdMs: TOAST_HOLDS.undo,
+          undo: async () => {
+            await reassignArea(task.id, task.area_id);
+          },
+        });
+      } else {
+        await linkPerson(task.id, pick.personId);
+        setToast({
+          message: 'Attached to a Person. Undo?',
+          holdMs: TOAST_HOLDS.undo,
+          undo: async () => {
+            await unlinkPerson(task.id, pick.personId);
+          },
+        });
+      }
+    },
+    [canWrite, linkPerson, reassignArea, unlinkPerson],
+  );
+
+  const handleUndo = useCallback(async () => {    const undo = toast?.undo;
     if (undo === undefined) {
       return;
     }
@@ -275,6 +309,12 @@ export function TasksMode() {
                 onDefer={() => {
                   openDefer(row.task);
                 }}
+                onAttach={() => {
+                  setAttaching(row.task);
+                }}
+                onSomeday={() => {
+                  void handleSomeday(row.task);
+                }}
               />
             ))}
           </ul>
@@ -292,6 +332,26 @@ export function TasksMode() {
         }}
         onSomeday={(task) => {
           void handleSomeday(task);
+        }}
+      />
+
+      <AttachSheet
+        open={attaching !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAttaching(null);
+          }
+        }}
+        {...(attaching === null ? {} : { currentAreaId: attaching.area_id })}
+        onPickArea={(areaId) => {
+          if (attaching !== null) {
+            void handleAttach(attaching, { areaId });
+          }
+        }}
+        onPickPerson={(personId) => {
+          if (attaching !== null) {
+            void handleAttach(attaching, { personId });
+          }
         }}
       />
 

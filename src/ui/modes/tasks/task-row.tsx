@@ -95,6 +95,10 @@ type TaskRowProps = {
   readonly areaName: string;
   readonly onToggleDone: () => void;
   readonly onDefer: () => void;
+  /** Swipe ↑ — the attach sheet (`gesture-vocabulary.md` §Keyboard equivalents: `A`). */
+  readonly onAttach: () => void;
+  /** Swipe ↓ — Someday (`X`). */
+  readonly onSomeday: () => void;
   /** True once the row has committed and is on its way out. */
   readonly completing?: boolean;
 };
@@ -118,6 +122,8 @@ export function TaskRow({
   areaName,
   onToggleDone,
   onDefer,
+  onAttach,
+  onSomeday,
   completing = false,
 }: TaskRowProps) {
   const { task } = row;
@@ -129,29 +135,38 @@ export function TaskRow({
   /**
    * The keyboard equivalents are the web's primary path
    * (`03-experience/gesture-vocabulary.md` §Keyboard equivalents): `E` completes,
-   * `D` defers. They are bound on the row rather than on a focusable wrapper, so
-   * they work wherever focus already is — the checkbox or the title link — and
-   * `Space` keeps its meaning because the checkbox is a real button.
+   * `D` defers, `A` attaches, `X` is Someday. They are bound on the row rather
+   * than on a focusable wrapper, so they work wherever focus already is — the
+   * checkbox or the title link — and `Space` keeps its meaning because the
+   * checkbox is a real button.
    */
   const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
     if (completing || event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
     const key = event.key.toLowerCase();
-    if (key !== 'e' && key !== 'd') {
+    if (key !== 'e' && key !== 'd' && key !== 'a' && key !== 'x') {
       return;
     }
     event.preventDefault();
     if (key === 'e') {
       onToggleDone();
-    } else {
+    } else if (key === 'd') {
       onDefer();
+    } else if (key === 'a') {
+      onAttach();
+    } else {
+      onSomeday();
     }
   };
 
   return (
     <li ref={ref} style={style} className="relative" onKeyDown={handleKeyDown}>
-      <SwipeSurface onSwipeRight={onToggleDone} onSwipeLeft={onDefer} disabled={completing}>
+      <SwipeSurface
+        onSwipeRight={onToggleDone}
+        onSwipeLeft={onDefer}
+        disabled={completing}
+      >
         <div className="flex min-h-row-rich items-start gap-space-3 px-space-4">
           {/*
             `touch-min` is a **hit area**, not a control height: the box is

@@ -280,3 +280,19 @@ test.describe('the attention budget', () => {
     await expect(page.getByRole('link', { name: 'Plan' })).toBeVisible();
   });
 });
+
+test('A and X are the row attach and Someday doors', async ({ page }) => {
+  await openTasks(page);
+  await seed(page, ['Call contractor']);
+
+  const row = rowFor(page, 'Call contractor');
+  await row.getByRole('link').first().focus();
+  await page.keyboard.press('a');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Work' }).click();
+  await expect(page.getByRole('status')).toContainText('Attached to an Area. Undo?');
+
+  await row.getByRole('link').first().focus();
+  await page.keyboard.press('x');
+  await expect(page.getByRole('status')).toContainText('Moved to Someday. Undo?');
+});
