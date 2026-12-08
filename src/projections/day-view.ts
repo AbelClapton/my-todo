@@ -1,6 +1,5 @@
 import type { CalendarEvent } from '@/domain/atoms/calendar-event';
-import type { Habit, LoggedComplianceState } from '@/domain/atoms/habit';
-import { complianceStateForCheck } from '@/domain/atoms/habit';
+import type { LoggedComplianceState } from '@/domain/atoms/habit';
 import type { Task } from '@/domain/atoms/task';
 import { cadenceSchedules } from '@/domain/cadence';
 import { DEFAULT_DAY_BOUNDARY_HOUR, localDayOf } from '@/domain/day';
@@ -9,6 +8,7 @@ import type { DateString, Instant } from '@/domain/ids';
 import type { LogEntry } from '@/domain/events';
 
 import { foldLog, type Fold } from './framework';
+import { applyHabitEntry, type HabitPlan } from './habit-fold';
 import { applyTaskEntry } from './task-fold';
 
 /**
@@ -63,13 +63,6 @@ export type DayRecord = {
 
 type TaskId = string;
 
-/** A habit plus the one fact the atom does not carry: when it started. */
-export type HabitPlan = {
-  readonly habit: Habit;
-  /** The creation entry's timestamp; its local Day anchors an `interval` cadence. */
-  readonly created_at: Instant;
-};
-
 export type DayViewState = {
   readonly tasks: readonly Task[];
   readonly events: readonly CalendarEvent[];
@@ -97,16 +90,6 @@ function patchEvent(
   patch: (event: CalendarEvent) => CalendarEvent,
 ): readonly CalendarEvent[] {
   return events.map((event) => (event.id === eventId ? patch(event) : event));
-}
-
-function patchHabit(
-  habits: readonly HabitPlan[],
-  habitId: string,
-  patch: (habit: Habit) => Habit,
-): readonly HabitPlan[] {
-  return habits.map((plan) =>
-    plan.habit.id === habitId ? { ...plan, habit: patch(plan.habit) } : plan,
-  );
 }
 
 /**
@@ -164,74 +147,6 @@ function applyCalendarEntry(
       }));
     default:
       return events;
-  }
-}
-
-/** The Habit fold. `missed` is never logged, so it is never folded. */
-function applyHabitEntry(habits: readonly HabitPlan[], entry: LogEntry): readonly HabitPlan[] {
-  switch (entry.type) {
-    case 'habit.created': {
-      const { habit_id, name, cadence, minimum_viable, area_id, protocol_id } = entry.payload;
-      const habit: Habit = {
-        id: habit_id,
-        name,
-        cadence,
-        area_id,
-        state: 'active',
-        compliance: [],
-        ...(minimum_viable === undefined ? {} : { minimum_viable }),
-        ...(protocol_id === undefined ? {} : { protocol_id }),
-      };
-      return [...habits, { habit, created_at: entry.timestamp }];
-    }
-    case 'habit.renamed':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        name: entry.payload.name,
-      }));
-    case 'habit.cadence_changed':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        cadence: entry.payload.cadence,
-      }));
-    case 'habit.minimum_changed':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        minimum_viable: entry.payload.minimum_viable,
-      }));
-    case 'habit.archived':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        state: 'archived',
-      }));
-    case 'habit.unarchived':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        state: 'active',
-      }));
-    case 'habit.checked':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        compliance: [
-          ...habit.compliance.filter((each) => each.day !== entry.payload.day),
-          { day: entry.payload.day, state: complianceStateForCheck(entry.payload.version) },
-        ],
-      }));
-    case 'habit.unchecked':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        compliance: habit.compliance.filter((each) => each.day !== entry.payload.day),
-      }));
-    case 'habit.skipped':
-      return patchHabit(habits, entry.payload.habit_id, (habit) => ({
-        ...habit,
-        compliance: [
-          ...habit.compliance.filter((each) => each.day !== entry.payload.day),
-          { day: entry.payload.day, state: 'skipped' },
-        ],
-      }));
-    default:
-      return habits;
   }
 }
 
