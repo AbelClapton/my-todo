@@ -112,3 +112,13 @@ test('the Habits screen, All scope', async ({ page }) => {
   await settle(page);
   await expect(page).toHaveScreenshot('habits-all.png');
 });
+
+test('the Habits screen, History scope', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await page.getByRole('button', { name: 'Check Meditate' }).click();
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.getByRole('img')).toBeVisible();
+  await settle(page);
+  await expect(page).toHaveScreenshot('habits-history.png');
+});

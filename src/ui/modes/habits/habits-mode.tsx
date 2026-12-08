@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { Check } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+
+import type { DateString } from '@/domain/ids';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { Sheet } from '@/ui/components/sheet';
@@ -9,32 +11,37 @@ import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
 
 import { cadenceLabel } from './habits';
-import { useHabits, type HabitGroup, type HabitRow } from './use-habits';
+import { ComplianceStrip } from './compliance-strip';
+import { useHabits, type HabitGroup, type HabitRow, type HistoryRow } from './use-habits';
 
 /**
  * Habits mode (`05-modules/habits.md` §Scopes).
  *
- * **Two scopes, and the third arrives with its own pass.** Today is the scope with
- * an action on it — **full · minimum · skip** — and it is the one the doc gives
- * checkboxes. All is a browsing list grouped by Area, and it draws **no
- * checkbox**: a check there would land on a day the cadence did not schedule, and
- * the denominator is the scheduled days, so an off-day check would read above
- * 100%. History comes next.
+ * - **Today** — habits the cadence schedules today, with the checkbox and the
+ *   doc's three affordances: **full · minimum · skip**. Tap checks full; a 400ms
+ *   hold opens the mini-menu; `Cmd+Enter` is the keyboard form of the hold; a
+ *   hold is not a tap. Skip dims the row and reverses through the same menu.
+ * - **All** — every active habit, grouped by Area, and **no checkbox**: a check
+ *   there would land on a day the cadence did not schedule, and the denominator
+ *   is the scheduled days, so an off-day check would read above 100%.
+ * - **History** — every active habit over a window, with its compliance strip.
+ *   The strip draws one cell per *scheduled* day, which is what keeps a weekly
+ *   habit's chart from reading as three weeks of failure.
  *
- * The scope is **search state**, not component state, because the mode's own
- * control is a scope selector (`03-experience/app-shell.md` §The header) and a
- * scope is the kind of thing a browser's back button should undo.
- *
- * The Today row's gestures are the doc's: tap checks full; a 400ms hold opens the
- * mini-menu; `Cmd+Enter` is the keyboard form of the hold; a hold is not a tap.
+ * The scope is **search state**, because the mode's own control is a scope
+ * selector (`03-experience/app-shell.md` §The header) and a scope is the kind of
+ * thing a browser's back button should undo. The history window is component
+ * state: it is a reading distance, not a destination.
  */
 
-export type HabitsScope = 'today' | 'all';
+export type HabitsScope = 'today' | 'all' | 'history';
 
 /** §Long-press feel: 400ms before the menu appears. */
 const HOLD_MS = 400;
 
 type MenuChoice = 'full' | 'minimum' | 'skip';
+
+type WindowLength = 7 | 30 | 90;
 
 export function HabitsMode({
   scope,
@@ -44,7 +51,21 @@ export function HabitsMode({
   readonly onScopeChange: (scope: HabitsScope) => void;
 }) {
   const { append } = useLog();
-  const { today, todayRows, groups, canWrite } = useHabits();
+
+  const [windowLength, setWindowLength] = useState<WindowLength>(30);
+  const [customOn, setCustomOn] = useState(false);
+  const [customFrom, setCustomFrom] = useState<DateString | ''>('');
+  const [customTo, setCustomTo] = useState<DateString | ''>('');
+
+  const historySpec = useMemo(
+    () =>
+      customOn && customFrom !== '' && customTo !== ''
+        ? { from: customFrom, to: customTo }
+        : { days: windowLength },
+    [customFrom, customOn, customTo, windowLength],
+  );
+
+  const { today, todayRows, groups, historyRows, window, canWrite } = useHabits(historySpec);
   const [menuHabitId, setMenuHabitId] = useState<string | null>(null);
 
   const menuRow = todayRows.find((row) => row.plan.habit.id === menuHabitId) ?? null;
@@ -107,6 +128,7 @@ export function HabitsMode({
             [
               { key: 'today', label: 'Today' },
               { key: 'all', label: 'All' },
+              { key: 'history', label: 'History' },
             ] as const
           ).map((option) => (
             <button
@@ -134,9 +156,30 @@ export function HabitsMode({
           onUncheck={uncheck}
           onOpenMenu={(row) => setMenuHabitId(row.plan.habit.id)}
         />
-      ) : (
-        <AllScope groups={groups} />
-      )}
+      ) : null}
+
+      {scope === 'all' ? <AllScope groups={groups} /> : null}
+
+      {scope === 'history' ? (
+        <HistoryScope
+          rows={historyRows}
+          windowLength={windowLength}
+          customOn={customOn}
+          customFrom={customFrom}
+          customTo={customTo}
+          onWindowLength={(days) => {
+            setCustomOn(false);
+            setWindowLength(days);
+          }}
+          onCustom={() => {
+            setCustomFrom(window.from);
+            setCustomTo(window.to);
+            setCustomOn(true);
+          }}
+          onFrom={setCustomFrom}
+          onTo={setCustomTo}
+        />
+      ) : null}
 
       <Sheet
         open={menuRow !== null}
@@ -174,7 +217,12 @@ function TodayScope({
   readonly onOpenMenu: (row: HabitRow) => void;
 }) {
   if (rows.length === 0) {
-    return <EmptyState headline="Nothing due today." detail="Habits appear here on the days their cadence falls on." />;
+    return (
+      <EmptyState
+        headline="Nothing due today."
+        detail="Habits appear here on the days their cadence falls on."
+      />
+    );
   }
 
   return (
@@ -219,6 +267,93 @@ function AllScope({ groups }: { readonly groups: readonly HabitGroup[] }) {
   );
 }
 
+function HistoryScope({
+  rows,
+  windowLength,
+  customOn,
+  customFrom,
+  customTo,
+  onWindowLength,
+  onCustom,
+  onFrom,
+  onTo,
+}: {
+  readonly rows: readonly HistoryRow[];
+  readonly windowLength: WindowLength;
+  readonly customOn: boolean;
+  readonly customFrom: DateString | '';
+  readonly customTo: DateString | '';
+  readonly onWindowLength: (days: WindowLength) => void;
+  readonly onCustom: () => void;
+  readonly onFrom: (day: DateString | '') => void;
+  readonly onTo: (day: DateString | '') => void;
+}) {
+  if (rows.length === 0) {
+    return <EmptyState headline="Nothing to show." detail="This fills in as you check the habit off." />;
+  }
+
+  return (
+    <div className="flex flex-col gap-space-4">
+      <div role="group" aria-label="Window" className="flex gap-space-1">
+        {([7, 30, 90] as const).map((days) => (
+          <button
+            key={days}
+            type="button"
+            aria-pressed={!customOn && windowLength === days}
+            onClick={() => onWindowLength(days)}
+            className={`min-h-control-md flex-1 rounded-md border px-space-2 text-type-subhead ${FOCUS_RING} ${
+              !customOn && windowLength === days
+                ? 'border-accent-default bg-accent-subtle text-accent-text'
+                : 'border-border-default text-text-secondary'
+            }`}
+          >
+            {days} days
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={customOn}
+          onClick={onCustom}
+          className={`min-h-control-md flex-1 rounded-md border px-space-2 text-type-subhead ${FOCUS_RING} ${
+            customOn
+              ? 'border-accent-default bg-accent-subtle text-accent-text'
+              : 'border-border-default text-text-secondary'
+          }`}
+        >
+          Custom
+        </button>
+      </div>
+
+      {customOn ? (
+        <div className="flex gap-space-3">
+          <input
+            type="date"
+            aria-label="From"
+            value={customFrom}
+            max={customTo === '' ? undefined : customTo}
+            onChange={(event) => onFrom(event.target.value as DateString | '')}
+            className={`h-control-lg flex-1 rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+          />
+          <input
+            type="date"
+            aria-label="To"
+            value={customTo}
+            min={customFrom === '' ? undefined : customFrom}
+            onChange={(event) => onTo(event.target.value as DateString | '')}
+            className={`h-control-lg flex-1 rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+          />
+        </div>
+      ) : null}
+
+      <ul className="flex flex-col">
+        {rows.map((row) => (
+          <HistoryRowItem key={row.plan.habit.id} row={row} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function EmptyState({ headline, detail }: { readonly headline: string; readonly detail: string }) {
   return (
     <section className="flex flex-col items-start gap-space-2">
@@ -252,8 +387,27 @@ function MenuButton({
   );
 }
 
-/** Name, cadence · area · minimum, and the count — the row without an action. */
-function AllRow({ row }: { readonly row: HabitRow }) {
+function HistoryRowItem({ row }: { readonly row: HistoryRow }) {
+  const { habit } = row.plan;
+  const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
+
+  return (
+    <li className="flex flex-col gap-space-2 py-space-3">
+      <div className="flex items-baseline gap-space-3">
+        <span className="min-w-0 flex-1 text-type-body text-text-primary">{habit.name}</span>
+        <span className="shrink-0 text-type-footnote tabular-nums text-text-secondary">
+          {completed}/{row.compliance.scheduled}
+        </span>
+      </div>
+      <span className="text-type-footnote text-text-secondary">
+        {cadenceLabel(habit.cadence)} · {row.areaName}
+      </span>
+      <ComplianceStrip cells={row.cells} label={row.label} />
+    </li>
+  );
+}
+
+/** Name, cadence · area · minimum, and the count — the row without an action. */function AllRow({ row }: { readonly row: HabitRow }) {
   const { habit } = row.plan;
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
 

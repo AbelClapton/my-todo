@@ -126,6 +126,31 @@ test('All groups every habit by Area, and offers no checkbox', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Check Meditate' })).toBeVisible();
 });
 
+test('History draws a strip per habit, and the window changes', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await page.getByRole('button', { name: 'Check Meditate' }).click();
+  await expect(page.getByText('1/1')).toBeVisible();
+
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page).toHaveURL(/scope=history/);
+
+  // The strip is one sentence to a screen reader, not a cell per day.
+  await expect(
+    page.getByRole('img', { name: /1 scheduled day, 1 done, 0 skipped, 0 missed/ }),
+  ).toBeVisible();
+  await expect(page.getByText('1/1')).toBeVisible();
+
+  // A habit created today has one scheduled day in every window.
+  await page.getByRole('button', { name: '90 days' }).click();
+  await expect(page.getByRole('img', { name: /1 scheduled day, 1 done/ })).toBeVisible();
+
+  // Custom reveals the two dates, prefilled with the window in view.
+  await page.getByRole('button', { name: 'Custom' }).click();
+  await expect(page.getByLabel('From', { exact: true })).toHaveValue('2026-07-01');
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('2026-09-28');
+});
+
 test('a weekly habit is only due on its days', async ({ page }) => {
   await openHabits(page);
 

@@ -4,13 +4,24 @@ import type { LoggedComplianceState } from '@/domain/atoms/habit';
 import { DEFAULT_DAY_BOUNDARY_HOUR, dayAt } from '@/domain/day';
 import type { DateString } from '@/domain/ids';
 import { foldLog } from '@/projections/framework';
-import { habitCompliance, type HabitCompliance } from '@/projections/habit-compliance';
+import {
+  habitCompliance,
+  type ComplianceWindow,
+  type HabitCompliance,
+} from '@/projections/habit-compliance';
 import { applyHabitEntry, emptyHabitFold, type HabitPlan } from '@/projections/habit-fold';
 
 import { useAreas, type AreaOption } from '@/ui/data/use-areas';
 import { useLog } from '@/ui/data/use-log';
 
-import { complianceWindow, habitIsDue } from './habits';
+import {
+  cellsLabel,
+  complianceCells,
+  complianceWindow,
+  habitIsDue,
+  windowOf,
+  type ComplianceCell,
+} from './habits';
 
 /**
  * What the Habits mode reads (`05-modules/habits.md` §Scopes).
@@ -93,11 +104,36 @@ export type UseHabits = {
   readonly todayRows: readonly HabitRow[];
   /** Every active habit, grouped by the Area picker's order. */
   readonly groups: readonly HabitGroup[];
+  /** Every active habit over the selected window, with its strip. */
+  readonly historyRows: readonly HistoryRow[];
+  /** The window the history rows were computed over. */
+  readonly window: ComplianceWindow;
   readonly canWrite: boolean;
 };
 
-export function useHabits(): UseHabits {
+/** `days` is one of the selector's lengths; the other shape is a custom range. */
+export type HistoryWindowSpec = { readonly days: number } | ComplianceWindow;
+
+export type HistoryRow = HabitRow & {
+  readonly cells: readonly ComplianceCell[];
+  /** The strip's one-sentence accessible name. */
+  readonly label: string;
+};
+
+export function useHabits(historyWindow: HistoryWindowSpec = { days: 30 }): UseHabits {
   const { today, plans, areas, nameOf, tzOffsetMinutes, canWrite } = useHabitsBase();
+
+  const windowDays = 'days' in historyWindow ? historyWindow.days : undefined;
+  const windowFrom = 'days' in historyWindow ? undefined : historyWindow.from;
+  const windowTo = 'days' in historyWindow ? undefined : historyWindow.to;
+
+  const window = useMemo<ComplianceWindow>(
+    () =>
+      windowDays === undefined
+        ? { from: windowFrom ?? today, to: windowTo ?? today }
+        : windowOf(windowDays, today),
+    [today, windowDays, windowFrom, windowTo],
+  );
 
   const todayRows = useMemo<readonly HabitRow[]>(
     () =>
@@ -134,5 +170,25 @@ export function useHabits(): UseHabits {
       );
   }, [areas, nameOf, plans, today, tzOffsetMinutes]);
 
-  return { today, todayRows, groups, canWrite };
+  const historyRows = useMemo<readonly HistoryRow[]>(
+    () =>
+      plans
+        .filter((plan) => plan.habit.state === 'active')
+        .map((plan) => {
+          const cells = complianceCells(plan, window, tzOffsetMinutes);
+          const logged = plan.habit.compliance.find((each) => each.day === today)?.state;
+          return {
+            plan,
+            compliance: habitCompliance(plan, window, tzOffsetMinutes),
+            areaName: nameOf(plan.habit.area_id),
+            outcome: logged === undefined || logged === 'missed' ? null : logged,
+            cells,
+            label: cellsLabel(cells, window),
+          };
+        })
+        .sort((a, b) => a.plan.habit.name.localeCompare(b.plan.habit.name)),
+    [nameOf, plans, today, tzOffsetMinutes, window],
+  );
+
+  return { today, todayRows, groups, historyRows, window, canWrite };
 }

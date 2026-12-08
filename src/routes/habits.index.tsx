@@ -11,7 +11,8 @@ type HabitsSearch = { scope?: HabitsScope };
 
 export const Route = createFileRoute('/habits/')({
   validateSearch: (search: Record<string, unknown>): HabitsSearch => ({
-    scope: search['scope'] === 'all' ? 'all' : 'today',
+    scope:
+      search['scope'] === 'all' ? 'all' : search['scope'] === 'history' ? 'history' : 'today',
   }),
   component: HabitsRoute,
 });

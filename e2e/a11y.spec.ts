@@ -115,3 +115,12 @@ test('the Habits screen, All scope', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Health' })).toBeVisible();
   await expectNoViolations(page);
 });
+
+test('the Habits screen, History scope', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await page.getByRole('button', { name: 'Check Meditate' }).click();
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.getByRole('img')).toBeVisible();
+  await expectNoViolations(page);
+});
