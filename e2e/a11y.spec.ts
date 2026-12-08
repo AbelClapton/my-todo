@@ -2,10 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  captureNote,
   createHabit,
   openCalendar,
   openDeferSheet,
   openHabits,
+  openInbox,
   openNotes,
   openTasks,
   openYear,
@@ -134,6 +136,18 @@ test('the habit detail screen', async ({ page }) => {
   await page.getByRole('button', { name: 'Check Meditate' }).click();
   await page.getByRole('link', { name: 'Meditate' }).click();
   await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('the Inbox screen', async ({ page }) => {
+  await openInbox(page);
+  await expectNoViolations(page);
+});
+
+test('the Inbox screen, with a capture', async ({ page }) => {
+  await openInbox(page);
+  await page.keyboard.press('c');
+  await captureNote(page, 'The thing with the stuff');
   await expectNoViolations(page);
 });
 

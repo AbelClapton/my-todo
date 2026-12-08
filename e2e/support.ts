@@ -197,6 +197,41 @@ export async function openNotes(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 }
 
+export async function openInbox(page: Page): Promise<void> {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await startAt(page, '/inbox');
+  await expect(page.getByRole('heading', { name: 'Inbox', exact: true })).toBeVisible();
+}
+
+/**
+ * A pull down on a list's background — the reveal gesture
+ * (`03-experience/gesture-vocabulary.md` §Gesture-to-surface matrix).
+ *
+ * Dispatched rather than dragged for the same reason `swipe` is: the app ignores
+ * a mouse on purpose, and Playwright's mouse cannot claim to be a finger.
+ */
+export async function pullDown(page: Page, target: Locator, distance = 100): Promise<void> {
+  const box = await target.boundingBox();
+  if (box === null) {
+    throw new Error('no element to pull on');
+  }
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await target.dispatchEvent('pointerdown', pointer(x, y));
+  await target.dispatchEvent('pointermove', pointer(x, y + distance));
+  await target.dispatchEvent('pointerup', pointer(x, y + distance));
+}
+
+/** Type a capture into the revealed field and submit it. */
+export async function captureNote(page: Page, text: string): Promise<void> {
+  const field = page.getByRole('textbox', { name: 'Capture a note' });
+  await expect(field).toBeEnabled();
+  await field.fill(text);
+  await expect(field).toHaveValue(text);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Captured to Inbox');
+}
+
 /**
  * A note written through the editor and closed, which is the only entrance built.
  *

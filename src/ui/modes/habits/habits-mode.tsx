@@ -5,8 +5,11 @@ import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type Pointe
 import type { DateString } from '@/domain/ids';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
 import { DRAG_SLOP_PX } from '@/ui/components/swipe';
 import { SwipeSurface } from '@/ui/components/swipe-surface';
+import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { useCaptureNote } from '@/ui/data/use-capture-note';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
@@ -67,6 +70,8 @@ export function HabitsMode({
   );
 
   const { today, todayRows, groups, historyRows, window, canWrite } = useHabits(historySpec);
+  const capture = useCaptureReveal();
+  const noteCapture = useCaptureNote();
 
   const check = (row: HabitRow, version: 'full' | 'minimum'): void => {
     haptic('completion');
@@ -146,36 +151,58 @@ export function HabitsMode({
         </div>
       </header>
 
-      {scope === 'today' ? (
-        <TodayScope
-          rows={todayRows}
-          canWrite={canWrite}
-          onTap={tap}
-          onMinimum={(row) => check(row, 'minimum')}
-          onSkip={skip}
+      {capture.open ? (
+        <CaptureField
+          label="Capture a note"
+          disabled={!noteCapture.canWrite}
+          onSubmit={(text) => {
+            void noteCapture.capture(text);
+          }}
+          onDismiss={capture.dismiss}
+          focusKey={capture.focusKey}
         />
       ) : null}
 
-      {scope === 'all' ? <AllScope groups={groups} /> : null}
+      <div className="flex flex-col gap-space-7" {...capture.pullProps}>
+        {scope === 'today' ? (
+          <TodayScope
+            rows={todayRows}
+            canWrite={canWrite}
+            onTap={tap}
+            onMinimum={(row) => check(row, 'minimum')}
+            onSkip={skip}
+          />
+        ) : null}
 
-      {scope === 'history' ? (
-        <HistoryScope
-          rows={historyRows}
-          windowLength={windowLength}
-          customOn={customOn}
-          customFrom={customFrom}
-          customTo={customTo}
-          onWindowLength={(days) => {
-            setCustomOn(false);
-            setWindowLength(days);
-          }}
-          onCustom={() => {
-            setCustomFrom(window.from);
-            setCustomTo(window.to);
-            setCustomOn(true);
-          }}
-          onFrom={setCustomFrom}
-          onTo={setCustomTo}
+        {scope === 'all' ? <AllScope groups={groups} /> : null}
+
+        {scope === 'history' ? (
+          <HistoryScope
+            rows={historyRows}
+            windowLength={windowLength}
+            customOn={customOn}
+            customFrom={customFrom}
+            customTo={customTo}
+            onWindowLength={(days) => {
+              setCustomOn(false);
+              setWindowLength(days);
+            }}
+            onCustom={() => {
+              setCustomFrom(window.from);
+              setCustomTo(window.to);
+              setCustomOn(true);
+            }}
+            onFrom={setCustomFrom}
+            onTo={setCustomTo}
+          />
+        ) : null}
+      </div>
+
+      {noteCapture.captured ? (
+        <Toast
+          message="Captured to Inbox"
+          holdMs={TOAST_HOLDS.confirm}
+          onDismiss={noteCapture.dismissCaptured}
         />
       ) : null}
     </main>

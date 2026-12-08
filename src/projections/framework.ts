@@ -87,7 +87,7 @@ export const INVALIDATION: Readonly<Record<EventDomain, readonly ProjectionName[
   ],
   calendar: ['day_view', 'now_line', 'weekly_review', 'search_results'],
   habit: ['habit_compliance', 'habit_streak', 'day_view', 'weekly_review'],
-  note: ['task_detail', 'note_list', 'search_results'],
+  note: ['task_detail', 'note_list', 'inbox', 'search_results'],
   protocol: ['protocol_report', 'day_view', 'weekly_review'],
   area: ['task_list', 'weekly_review', 'area_list'],
   goal: ['goal_list', 'goal_detail', 'weekly_review'],

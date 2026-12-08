@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Task } from '@/domain/atoms/task';
 import type { DateString } from '@/domain/ids';
 import type { TaskListRow, TaskScope } from '@/projections/task-list';
 
+import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
@@ -64,13 +66,12 @@ const STORAGE_NOTICES: Readonly<Record<'no_opfs' | 'in_use', string>> = {
 
 export function TasksMode() {
   const [scope, setScope] = useState<TaskScope>('today');
-  const [draft, setDraft] = useState('');
   const [toast, setToast] = useState<ToastState | null>(null);
   /** The row mid-exit. The log write waits for the animation to finish. */
   const [completing, setCompleting] = useState<TaskListRow | null>(null);
   /** The task the defer sheet is about, or `null` when it is closed. */
   const [deferring, setDeferring] = useState<Task | null>(null);
-  const captureRef = useRef<HTMLInputElement>(null);
+  const capture = useCaptureReveal();
   const reduced = usePrefersReducedMotion();
 
   const { rows, today } = useTasks(scope);
@@ -93,26 +94,16 @@ export function TasksMode() {
   }, []);
 
   const handleCapture = useCallback(
-    async (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
+    async (text: string) => {
       if (!canWrite) {
         return;
       }
-      const title = draft.trim();
-      if (title === '') {
-        return;
-      }
-      // Clear **before** the await. The append is asynchronous, and a field that
-      // empties itself after it resolves would swallow whatever was typed while
-      // the write was in flight — which is exactly when a capture-heavy user is
-      // already typing the next one.
-      setDraft('');
-      await createTask(title);
+      await createTask(text);
       // The confirmation toast: a two-second hold and **no action**, because
       // there is nothing to undo (`03-experience/components.md`).
       setToast({ message: 'Captured to Inbox', holdMs: TOAST_HOLDS.confirm });
     },
-    [canWrite, createTask, draft],
+    [canWrite, createTask],
   );
 
   /**
@@ -228,28 +219,28 @@ export function TasksMode() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-6 px-space-5 py-space-8">
-      <h1 className="text-type-title-1 text-text-primary">Tasks</h1>
+      <div className="flex items-center justify-between gap-space-3">
+        <h1 className="text-type-title-1 text-text-primary">Tasks</h1>
+        {/* The inbox's one door before the command palette exists: `capture.md`
+            puts it "in the Tasks mode, as a filter". */}
+        <Link
+          to="/inbox"
+          className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
+        >
+          Inbox
+        </Link>
+      </div>
 
       <ScopeControl scope={scope} onChange={setScope} />
 
-      <form onSubmit={handleCapture} className="flex items-center gap-space-3">
-        <input
-          ref={captureRef}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          aria-label="Capture a task"
-          placeholder="Capture something"
-          disabled={!canWrite}
-          className={`h-control-lg min-w-0 flex-1 rounded-md border border-border-default bg-bg-sunken px-space-5 text-type-body text-text-primary placeholder:text-text-muted disabled:text-text-disabled ${FOCUS_RING}`}
-        />
-        <button
-          type="submit"
-          disabled={!canWrite || draft.trim() === ''}
-          className={`h-control-lg shrink-0 rounded-md border border-transparent bg-accent-default px-space-5 text-type-subhead text-on-fill disabled:bg-surface-3 disabled:text-text-disabled ${FOCUS_RING}`}
-        >
-          Add
-        </button>
-      </form>
+      <CaptureField
+        label="Capture a task"
+        disabled={!canWrite}
+        onSubmit={(text) => {
+          void handleCapture(text);
+        }}
+        focusKey={capture.focusKey}
+      />
 
       {storageReason === 'ok' ? null : (
         // A status line, not a repair: nothing is failing and nothing can be
@@ -263,30 +254,32 @@ export function TasksMode() {
         <p className="text-type-footnote text-text-secondary">{STORAGE_NOTICES[storageReason]}</p>
       )}
 
-      {rows.length === 0 ? (
-        <EmptyStateBlock
-          state={EMPTY_STATES[scope]}
-          isToday={scope === 'today'}
-          onAction={() => captureRef.current?.focus()}
-        />
-      ) : (
-        <ul className="flex flex-col">
-          {rows.map((row) => (
-            <TaskRow
-              key={row.task.id}
-              row={row}
-              areaName={areaName(row.task.area_id)}
-              completing={completing?.task.id === row.task.id}
-              onToggleDone={() => {
-                void handleToggle(row);
-              }}
-              onDefer={() => {
-                openDefer(row.task);
-              }}
-            />
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-col gap-space-6" {...capture.pullProps}>
+        {rows.length === 0 ? (
+          <EmptyStateBlock
+            state={EMPTY_STATES[scope]}
+            isToday={scope === 'today'}
+            onAction={capture.reveal}
+          />
+        ) : (
+          <ul className="flex flex-col">
+            {rows.map((row) => (
+              <TaskRow
+                key={row.task.id}
+                row={row}
+                areaName={areaName(row.task.area_id)}
+                completing={completing?.task.id === row.task.id}
+                onToggleDone={() => {
+                  void handleToggle(row);
+                }}
+                onDefer={() => {
+                  openDefer(row.task);
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
 
       <DeferSheet
         task={deferring}

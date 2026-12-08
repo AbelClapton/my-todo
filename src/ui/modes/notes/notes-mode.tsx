@@ -4,7 +4,10 @@ import { useMemo, useState } from 'react';
 import type { AttachmentKind, NoteListRow, NoteScope } from '@/projections/note-list';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
+import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
 import { useAreas } from '@/ui/data/use-areas';
+import { useCaptureNote } from '@/ui/data/use-capture-note';
 import { formatDay } from '@/ui/format';
 import { rowHeight } from '@/ui/tokens';
 
@@ -50,6 +53,9 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
   const [areaId, setAreaId] = useState('');
   const [personId, setPersonId] = useState('');
   const [query, setQuery] = useState('');
+
+  const capture = useCaptureReveal();
+  const noteCapture = useCaptureNote();
 
   const today = useToday();
   useEnsureDailyNote(today);
@@ -127,81 +133,103 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
         />
       </header>
 
-      {scope === 'all' ? (
-        <div className="flex flex-col gap-space-3">
-          <div role="group" aria-label="Attachment" className="flex flex-wrap gap-space-1">
-            {ATTACHMENTS.map((option) => {
-              const active = attachment === option.kind;
-              return (
-                <button
-                  key={option.label}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setAttachment(option.kind)}
-                  className={`min-h-control-sm rounded-md border px-space-3 text-type-footnote ${FOCUS_RING} ${
-                    active
-                      ? 'border-accent-default bg-accent-subtle text-accent-text'
-                      : 'border-border-default text-text-secondary'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+      {capture.open ? (
+        <CaptureField
+          label="Capture a note"
+          disabled={!noteCapture.canWrite}
+          onSubmit={(text) => {
+            void noteCapture.capture(text);
+          }}
+          onDismiss={capture.dismiss}
+          focusKey={capture.focusKey}
+        />
+      ) : null}
 
-          <div className="flex flex-wrap gap-space-3">
-            <label className="flex min-w-0 flex-1 items-center gap-space-2 text-type-footnote text-text-secondary">
-              Area
-              <select
-                value={areaId}
-                onChange={(event) => setAreaId(event.target.value)}
-                className={`h-control-md min-w-0 flex-1 rounded-md border border-border-default bg-bg-sunken px-space-3 text-type-body text-text-primary ${FOCUS_RING}`}
-              >
-                <option value="">Any</option>
-                {areas.map((area) => (
-                  <option key={area.id} value={area.id}>
-                    {area.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+      <div className="flex flex-col gap-space-7" {...capture.pullProps}>
+        {scope === 'all' ? (
+          <div className="flex flex-col gap-space-3">
+            <div role="group" aria-label="Attachment" className="flex flex-wrap gap-space-1">
+              {ATTACHMENTS.map((option) => {
+                const active = attachment === option.kind;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setAttachment(option.kind)}
+                    className={`min-h-control-sm rounded-md border px-space-3 text-type-footnote ${FOCUS_RING} ${
+                      active
+                        ? 'border-accent-default bg-accent-subtle text-accent-text'
+                        : 'border-border-default text-text-secondary'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
 
-            {people.length === 0 ? null : (
+            <div className="flex flex-wrap gap-space-3">
               <label className="flex min-w-0 flex-1 items-center gap-space-2 text-type-footnote text-text-secondary">
-                Person
+                Area
                 <select
-                  value={personId}
-                  onChange={(event) => setPersonId(event.target.value)}
+                  value={areaId}
+                  onChange={(event) => setAreaId(event.target.value)}
                   className={`h-control-md min-w-0 flex-1 rounded-md border border-border-default bg-bg-sunken px-space-3 text-type-body text-text-primary ${FOCUS_RING}`}
                 >
-                  <option value="">Anyone</option>
-                  {people.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name}
+                  <option value="">Any</option>
+                  {areas.map((area) => (
+                    <option key={area.id} value={area.id}>
+                      {area.name}
                     </option>
                   ))}
                 </select>
               </label>
-            )}
-          </div>
-        </div>
-      ) : null}
 
-      {shown.length === 0 ? (
-        <EmptyState scope={scope} canWrite={canWrite} />
-      ) : (
-        <ul className="flex flex-col">
-          {shown.map((row) => (
-            <NoteRowItem
-              key={row.note.id}
-              row={row}
-              chip={label(row.note.attached_to)}
-              now={Date.now()}
-            />
-          ))}
-        </ul>
-      )}
+              {people.length === 0 ? null : (
+                <label className="flex min-w-0 flex-1 items-center gap-space-2 text-type-footnote text-text-secondary">
+                  Person
+                  <select
+                    value={personId}
+                    onChange={(event) => setPersonId(event.target.value)}
+                    className={`h-control-md min-w-0 flex-1 rounded-md border border-border-default bg-bg-sunken px-space-3 text-type-body text-text-primary ${FOCUS_RING}`}
+                  >
+                    <option value="">Anyone</option>
+                    {people.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {shown.length === 0 ? (
+          <EmptyState scope={scope} canWrite={canWrite} />
+        ) : (
+          <ul className="flex flex-col">
+            {shown.map((row) => (
+              <NoteRowItem
+                key={row.note.id}
+                row={row}
+                chip={label(row.note.attached_to)}
+                now={Date.now()}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {noteCapture.captured ? (
+        <Toast
+          message="Captured to Inbox"
+          holdMs={TOAST_HOLDS.confirm}
+          onDismiss={noteCapture.dismissCaptured}
+        />
+      ) : null}
     </main>
   );
 }

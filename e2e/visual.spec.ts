@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  captureNote,
   createHabit,
   openCalendar,
   openDeferSheet,
   openHabits,
+  openInbox,
   openMonth,
   openNotes,
   openTasks,
@@ -133,6 +135,20 @@ test('the habit detail screen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible();
   await settle(page);
   await expect(page).toHaveScreenshot('habit-detail.png');
+});
+
+test('the Inbox screen, empty', async ({ page }) => {
+  await openInbox(page);
+  await settle(page);
+  await expect(page).toHaveScreenshot('inbox-empty.png');
+});
+
+test('the Inbox screen, with captures', async ({ page }) => {
+  await openInbox(page);
+  await page.keyboard.press('c');
+  await captureNote(page, 'Standing desk under $500');
+  await settle(page);
+  await expect(page).toHaveScreenshot('inbox-captures.png');
 });
 
 test('the Notes screen, Recent', async ({ page }) => {
