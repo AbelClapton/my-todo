@@ -158,9 +158,14 @@ fallback, not a migration that ends.
 
 **Note**
 - `note.created` — { note_id, body, title?, attached_to: { type, id } }
-- `note.edited` — { note_id, body, title? }
+- `note.edited` — { note_id, body, title?, session? }
 - `note.reattached` — { note_id, from: { type, id }, to: { type, id } }
 - `note.deleted` — { note_id }
+
+**Note on `note.edited.session`.** Added by ADR 0035. Entries sharing a `session`
+resolve to the last one; earlier entries in the same session are shadowed by
+projections and are never read as a body. An entry without a session is a session
+of its own, so the field is additive and `schema_version` does not increment.
 
 **Area**
 - `area.created` — { area_id, name }

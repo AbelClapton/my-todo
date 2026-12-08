@@ -149,22 +149,22 @@ binding because they exist in a 60-second, one-handed moment; the
 invariant asks every gesture for *a button, a menu item, or a
 shortcut*, and these take the first two.
 
-**The Habit list row does not match this matrix.** Two disagreements,
-both unresolved:
+**The Habit row's long-press has two hit areas, on the rule this doc
+already uses.** A gesture is told apart from one sharing its direction
+**by where it starts** (§Swipe down against pull down below), and the
+same rule separates the habit row's two long-presses (ADR 0038):
 
-- **Swipe ← skip.** `05-modules/habits.md` gives skip a home in the
-  checkbox's long-press mini-menu, with no swipe path. This table
-  offers a second home and names neither the confirmation nor the
-  threshold that would make a swipe safe for an intentionally-logged
-  event. It is listed twice in that doc and once here.
-- **Long-press.** This table gives the whole surface one long-press:
-  the AI menu. `habits.md` gives the *checkbox* a long-press that
-  opens a menu of "Minimum" and "Skip" — a different menu, on the
-  same gesture, inside the same row. The matrix is specified
-  per-surface and never says which element the long-press lands on,
-  so it cannot distinguish the two. Either the checkbox is carved
-  out here, or the habit row has two long-press menus competing for
-  one gesture.
+- **On the checkbox — check at Minimum.** A direct action, not a menu.
+  It is the only non-gesture path to Minimum and it is identical in all
+  three homes (the mode, the obligations card, the Day view).
+- **Anywhere else in the row — the AI menu.** The row's only menu.
+
+**Swipe ← is skip and it commits.** No confirmation sheet: a skip is not
+destructive, and the control that reverses it is the checkbox itself,
+still on screen — the next tap logs `habit.checked` and clears the skip
+(ADR 0010's closed set). The checkbox mini-menu that
+`05-modules/habits.md` used to describe is retired, so no menu has two
+entrances and no state has two paths.
 
 Three rows are worth reading twice:
 

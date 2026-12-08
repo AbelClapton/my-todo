@@ -70,8 +70,9 @@ Cadence determines `scheduled_days_for(habit, window)`
     [checkbox] Habit name                  [compliance]
                Cadence · area
 
-- **Checkbox.** Tap checks full. Long-press opens a mini-menu:
-  "Minimum" and "Skip."
+- **Checkbox.** Tap checks full. Long-press checks Minimum. The
+  three states are one affordance each — tap, long-press, and swipe
+  left for skip (ADR 0038).
 - **Title.** Tap opens detail.
 - **Compliance.** Shown as "18/28" or "64%". The default is
   counts, not percent, because counts are honest. The denominator
@@ -107,12 +108,13 @@ this doc only owns the first:
 | The daily obligations card | `03-experience/attention-budget.md` | full · minimum |
 | Calendar · Day view, part 4 | `05-modules/calendar.md` | full · minimum |
 
-The card and the Day view are both specified as a compact row of
-habit checkboxes, both omit Skip, and the card is called *"the only
-thing the app requires the user to interact with daily"* while the
-Day view draws the same rows permanently. Whether these are one
-component rendered three times or three implementations is not
-stated anywhere, and the affordance sets already differ.
+The card and the Day view are both a compact row of habit
+checkboxes and both omit Skip, which is now a consequence rather than
+an omission: neither has a row swipe to put it on (ADR 0038). The card
+is called *"the only thing the app requires the user to interact with
+daily"* while the Day view draws the same rows permanently; whether
+these are one component rendered three times or three implementations
+is still not stated.
 
 **Today view.** Checkboxes for habits due today.
 
@@ -164,7 +166,8 @@ days only, or the chart is mostly noise that reads as failure.
    (`08-decisions/0010-undo-exemptions.md`). Tapping again logs
    `habit.unchecked`.
 
-Long-press the checkbox to choose Minimum or Skip.
+Long-press the checkbox to check Minimum. There is no menu on the
+checkbox; the row's long-press opens the AI menu (ADR 0038).
 
 
 
@@ -189,24 +192,22 @@ failure; a floor hit is a win.
 
 Skips are intentional. The user is saying "not today, on purpose."
 
-- Long-press the checkbox → "Skip."
+- **Swipe the row left.** The Habit list is the only home with a
+  skip, because it is the only one with a row swipe.
 - Logs `habit.skipped`.
-- Shown in the chart as gray, not red.
+- Shown in the chart as `surface-3` with a **dash** — a shape, not
+  the disabled grey and not red (ADR 0038).
 - Does not break the streak (streaks count scheduled days, and
   skips are excluded).
-- Reversed by long-pressing again → [Full] [Minimum].
-  `habit.skipped` is in the closed set, so no toast is needed
+- Reversed by tapping the checkbox: `habit.checked` at full, which is
+  in ADR 0010's closed set, so no toast is needed
   (`08-decisions/0010-undo-exemptions.md`).
 
-**Skip has two entrances and they are not the same act.** This
-doc gives the long-press mini-menu, twice. `03-experience/gesture-
-vocabulary.md` gives the Habit list `swipe left` as its skip gesture.
-A swipe is an accelerator — a threshold crossing with no
-confirmation — while the menu is a deliberate choice on an
-intentionally-logged event. Both are listed as ways to skip and
-neither doc names the other. Whichever is kept, "gray, not red"
-needs replacing: gray is the app's disabled vocabulary, so the state
-this section defends is currently drawn as *you cannot click this*.
+**Skip has one entrance and no confirmation.** The checkbox's
+long-press mini-menu is retired (ADR 0038): tap is full, long-press is
+minimum, swipe left is skip. The swipe commits immediately because a
+skip is not destructive and its reversal is the same control, still on
+screen — an accidental skip costs one tap.
 
 A skip is different from a missed day. Missed days are derived (no
 entry on a scheduled day); skips are logged.
@@ -288,16 +289,13 @@ The user can re-activate an archived habit at any time
 **Checking at minimum.**
 
     User long-presses "Read" checkbox.
-    Mini-menu: [Full] [Minimum] [Skip]
-    User taps "Minimum."
     Checkbox fills with a subtle underline.
     Logs habit.checked with version: 'minimum'.
 
 **Skipping.**
 
-    User long-presses "Meditate."
-    Taps "Skip."
-    Row dims slightly, checkbox shows a gray dash.
+    User swipes "Meditate" left.
+    Checkbox shows a dash on surface-3.
     Logs habit.skipped.
 
 **Compliance history.**

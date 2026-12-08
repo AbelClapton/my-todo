@@ -60,6 +60,15 @@ minimum, repair, skipped, missed. Params: `{ habit_id, window }`.
 **`habit_streak`** — current streak and longest streak for a habit.
 Streaks are a display variant; compliance is the canonical measure.
 
+**`note_list`** — notes with the entity each is attached to, filtered
+by scope (`recent`, `all`, `daily`) and by attachment type, Area, or
+Person. Each note carries **`created_by`**, the type of the entry that
+created it, because the two entries that create a Note are not the same
+claim: `day.note_created` is the day's own note and `note.created` is a
+note that happens to sit on a Day. The `daily` scope reads only the
+first — `day.note_created` and its legacy `daily_note.created` — which
+is what makes "one per day" true by construction (ADR 0036).
+
 **`protocol_report`** — baseline vs. active window comparison for a
 protocol, with per-habit compliance. Params: `{ protocol_id }`.
 
@@ -103,12 +112,12 @@ domain-based:
 | `task.*` | `task_list`, `task_detail`, `day_view`, `now_line`, `inbox`, `search_results`, `weekly_review` |
 | `calendar.*` | `day_view`, `now_line`, `weekly_review`, `search_results` |
 | `habit.*` | `habit_compliance`, `habit_streak`, `day_view`, `weekly_review` |
-| `note.*` | `task_detail`, `search_results`, plus the projection for the attachment target |
+| `note.*` | `task_detail`, `note_list`, `search_results`, plus the projection for the attachment target |
 | `protocol.*` | `protocol_report`, `day_view`, `weekly_review` |
 | `area.*` | `task_list` (by_area), `weekly_review`, `area_list` |
 | `goal.*` | `goal_list`, `goal_detail`, `weekly_review` |
 | `person.*` | `search_results`, `task_list` (by_person) |
-| `day.*` | `day_view`, `now_line`, `weekly_review` |
+| `day.*` | `day_view`, `note_list`, `now_line`, `weekly_review` |
 | `ai.*` | (no projection — AI entries affect state via their resulting entries) |
 | (nudge telemetry — client-side, not log entries) | `attention_queue` (see note below) |
 | `system.*` | (no projection; settings projection is separate) |

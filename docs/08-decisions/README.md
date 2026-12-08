@@ -22,7 +22,7 @@ number. Two existing examples: ADR 0016 amends ADR 0011's note mapping,
 and ADR 0019 records a decision ADR 0005's shape would have used.
 
 **Numbering.** Sequential, four digits, never reused. The next one is
-**0035**.
+**0040**.
 
 ## The index
 
@@ -65,6 +65,16 @@ and ADR 0019 records a decision ADR 0005's shape would have used.
 
 | 0034 | **Deployed on Vercel, for now.** The app had no host: `gh-pages` publishes the design labs and nothing published the app. **The target is Vercel**, which contradicts ADR 0018 on one of its grounds — the Hobby plan is not licensed for commercial use — so the trade is taken knowingly and recorded rather than folded into the stack table. Nitro's `vercel` preset is added **only** in `vite build --mode deploy`, because Start emits a `{ fetch }` handler and no `index.html`: there is nothing static to upload, so the host runs the handler. The default build is untouched, which is what keeps `vite preview` and the Playwright suite working. Cloudflare stays the plan; migrating is a preset change and a `wrangler.jsonc` when the domain is bought. |
 
+| 0035 | **A note's edits coalesce into one session.** `note.edited` gains `session?: string`; the editor writes only dirty text and only on blur, close, backgrounding, or once per 60 seconds of typing, instead of every 5 seconds. Projections read the last entry **per session** and shadow the rest — a read rule, not a write rule — so 720 whole-body entries an hour become a handful without leaving the append-only log. The session is the reversal (the overflow menu's **Undo edits**), which is Invariant 1's reachable-affordance mechanism rather than a toast, on ADR 0033's precedent that a batch with no single act behind it is undone as a unit. The retrieval index re-embeds at session end, never on a keystroke. |
+
+| 0036 | **The Daily scope reads the event that created the note.** `note.created` and `day.note_created` both produce a Note attached to a Day, so an attachment filter cannot keep "one per day" while capture attaches every unparsed capture to today's Day. The `daily` scope reads only `day.note_created` (and legacy `daily_note.created`); everything else attached to a Day is a **day-attached note** and lives in Recent and All. `note_list` gains `created_by`, the creating entry's type — a fold, not a schema change — and joins the named projections, which it had never been. The row chip does not distinguish the two: both live on the same Day, and scope membership is what differs. |
+
+| 0037 | **A new note starts on today's Day.** `notes.md` opened New note on an attachment picker "because a note without a parent is not a thing this app has"; capture answers that already — the default parent is today's Day, and writing needs no decision. New note therefore opens the editor with the chip reading **→ Today**, the first save writes `note.created` on the Day, and the chip (the same picker "Move to…" opens) is how the minority case moves it, logging `note.reattached`. Capture gains nothing. Nothing is written until the first save, so an abandoned open leaves no note. |
+
+| 0038 | **The habit row's three states, one affordance each.** Tap = full, **long-press the checkbox = minimum**, **swipe left = skip**. The checkbox mini-menu is retired, so the row has one menu (the AI menu, on a long-press anywhere else) and no state has two entrances. The two long-presses coexist on the rule the doc already uses for a shared direction — a gesture is told apart by where it starts. Skip commits without a confirmation because its reversal is the same control, still on screen; and "gray, not red" becomes `surface-3` with a **dash**, since the chart measured skip and missed 1.19:1 apart. The card and the Day view omit skip because they have no row swipe, not because it was hidden from them. |
+
+| 0039 | **Auto-linking reads the note, not the clock.** The 90-day recency condition is deleted: it made a note's rendering depend on today's date and could not be replayed from the log. A title-cased token links when it matches a Person's name exactly, **exactly one** Person has that name, and it is **not the first word of a note or sentence** — the position rule catches "Mark the checkbox", which Title Case cannot. Ambiguity is resolved by not linking, since a visual-only mention has nowhere to record a disambiguated choice; recency's home is the `people` resurfacing surface, not rendering. `auto_linking.enabled` stays the only setting. |
+
 ## Decisions with no ADR
 
 These are decisions, and they are recorded — just not as ADRs, because
@@ -80,6 +90,7 @@ complete and nobody re-opens one by accident.
 | ADR 0011 + ADR 0016, host docs | **People list:** archive is swipe down, swipe left disabled there, ratified 2026-09-22 with the muscle-memory break accepted. A person "not now" state is the way to give swipe left a job there, but it introduces a state People do not have and needs its own ADR. |
 | `09-roadmap/build-order.md` | **Three roadmap calls:** voice capture stays in Phase 8 (native-only, one implementation, no throwaway browser-STT path); the attention budget stays in Phase 1 with the "modules before flows" exception written into the invariant; "test one variable" moves to Phase 5 with the protocol report that carries it. |
 | `03-experience/components.md` (Icons) + `07-infrastructure/stack.md` | **Lucide is the icon set, and a glyph never introduces a colour.** The dependency is recorded in stack.md; the rule that an icon is always `currentColor` is what lets one be added without a colour decision. Rejected alongside it, on evidence in `design/README.md`: a leading row icon (breaks the checkbox column), a per-Area category colour system (four hues collide with the accent and the three semantics), a glyph above an empty state's headline (repeats the headline or the action), and an `icon-xl` empty-state glyph the token table had already promised. |
+| `05-modules/notes.md` (§The note row) | **The note row keeps its two-line preview and its stamp and draws taller than `row-rich`.** ADR 0031 made a row's token a minimum, so the 82px of parts the doc measured inside a 72px token no longer forces one of them to give; the row draws at about 111px, which is the count the row is worth. |
 
 ## The one open decision
 

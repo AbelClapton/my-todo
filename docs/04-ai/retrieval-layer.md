@@ -24,6 +24,9 @@ log and returns results.
 - Semantic search runs on-device where possible. Only if a query
   requires cloud models does it leave the device.
 - The retrieval layer never modifies state. It is read-only.
+- **A note is re-embedded at the end of an editing session**, not per keystroke
+  (`05-modules/notes.md`, ADR 0035). The index is a cache of the log, so this
+  bounds its staleness to one open editor rather than to the act of typing.
 - Tool results are bounded. No tool returns an unbounded list.
 
 **One open question, deliberately not an invariant until it is

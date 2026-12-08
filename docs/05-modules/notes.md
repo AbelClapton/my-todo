@@ -40,19 +40,17 @@ can have).
 - **All.** All notes, filterable by attachment type, by Area, by
   Person.
 - **Daily.** Only Daily Notes, one per day. Notes attached to a Day
-  by other flows (reviews, retrospectives) appear under Recent and
-  All.
+  by other flows (reviews, retrospectives, captures) are **day-attached
+  notes**: they appear under Recent and All, never here.
 
-**"One per day" needs its filter stated.** `note.created` and
-`day.note_created` both produce a Note whose attachment is a Day, so
-the Daily scope is only "one per day" if it filters on **which event
-created the note**. If it filters on the attachment it is not one per
-day at all: `06-flows/capture.md` attaches every unparsed capture to
-**today's Day**, so a single morning's captures put a dozen notes on
-today and the scope that promises one shows them all. That filter is
-also the distinction between "the Daily Note" and "a note attached to
-a Day", which the prose uses interchangeably and the UI would have to
-teach with no name for it.
+**Daily filters on the event that created the note, not on the
+attachment** (ADR 0036). `note.created` and `day.note_created` both
+produce a Note whose attachment is a Day, so attachment alone cannot
+tell them apart — and `06-flows/capture.md` attaches every unparsed
+capture to today's Day, which would put a dozen notes in a scope that
+promises one. The scope reads `day.note_created` (and the legacy
+`daily_note.created`) only, and `note_list` carries the creating entry
+for it to read (`02-architecture/projections.md`).
 
 ### Empty states
 
@@ -71,21 +69,12 @@ Day at rollover (`day.note_created`,
 today's. This is the same reason the Calendar has no whole-view empty
 state (`05-modules/calendar.md`).
 
-The **New note** action opens the attachment target picker rather than
-a bare editor, because a note without a parent is not a thing this app
-has (`05-modules/notes.md`, Attaching and reattaching).
-
-**This contradicts the app's other way of writing a note.**
-`06-flows/capture.md` creates a note with `note.created` "attached to
-today's Day by default" and closes with "**Does not require the user
-to pick anything.**" So the app already has a default parent for a
-note — **today's Day** — and this action is the one place that refuses
-to use it. The two docs disagree about whether writing a note requires
-a decision, and the justification above ("a note without a parent is
-not a thing this app has") is what capture disproves. Either the
-picker stays and capture gains one, or the picker offers **Today** as
-a pre-selected default and keeps "Pick something else…" for the
-minority case.
+The **New note** action opens the editor with **today's Day** as the
+note's parent; the attachment chip is the picker for the minority case
+(ADR 0037). It does not open a target picker in front of the editor,
+because the app already has a default parent — capture uses it — and
+writing a note does not require a decision
+(`06-flows/capture.md`).
 
 ### The note row
 
@@ -100,20 +89,18 @@ minority case.
   "→ Buy standing desk" (task), "→ Sarah" (person), "→ Today"
   (day), "→ Sleep protocol" (protocol).
 
-Row height is `row-rich` (72px).
+Row height declares `row-rich` (72px) as its **minimum**; the row draws
+at its content height.
 
-**The row does not fit its own height.** At the token sizes in
-`03-experience/design-tokens.md` the three text parts are 24px
-(title, `type-title-3`) + 40px (preview, `type-callout` ×2) + 18px
-(stamp, `type-footnote`) = **82px**, before any row padding. Drawn at
-its natural height the row is **111px**, so a 700px phone shows 6
-notes rather than 9.
-
-There are three ways out and the doc must pick one: `row-rich`
-becomes a **minimum** rather than a height (which re-sizes every rich
-row in the app), the preview is **one line**, or the **stamp** goes.
-This is arithmetic, not taste — the height and the parts cannot both
-be honoured.
+**The row is taller than its token, and that is now legal.** At the
+token sizes in `03-experience/design-tokens.md` the three text parts are
+24px (title, `type-title-3`) + 40px (preview, `type-callout` ×2) + 18px
+(stamp, `type-footnote`) = **82px** before any row padding, and the drawn
+row is about **111px**. A row's token became a minimum in ADR 0031, so
+nothing has to give: the preview keeps both lines, because a note's first
+two lines are the only thing that makes one row distinguishable from the
+next. The cost is visible and accepted — a 700px phone shows about six
+notes rather than nine.
 
 **The header line can spend its width twice.** For a note attached to
 a task, the chip is the task's title: the doc's own example is a row
@@ -126,26 +113,21 @@ entity's title — "→ Sarah", not "→ Plan Sarah's birthday".
 **List.** Recent / All / Daily.
 
 **Editor.** A markdown editor. Title field at top, body below.
-Autosaves on blur and every 5 seconds while typing
-(`note.edited`). No save button.
+No save button. It writes `note.edited` on blur, on close, and — while
+it stays open — at most once per 60 seconds of typing, and never when
+the text has not changed. Everything written in one open editor is one
+**session**, and a session is written once as far as any projection is
+concerned: later entries shadow earlier ones in the same session
+(ADR 0035).
 
-**The autosave rate is a log decision nobody has made.**
-`02-architecture/event-log.md` defines `note.edited` as
-`{ note_id, body, title? }` — the **whole body**, not a diff — and
-states no coalescing rule, and the log is append-only. So ten minutes
-of writing produces **120** entries carrying the whole document, an
-hour produces **720**, and the note editor becomes the app's only
-surface whose write rate is set by a timer. `04-ai/retrieval-layer.md`
-never says when embeddings are recomputed either, so nothing states
-whether typing re-embeds the note. **Both need a decision** — the
-natural one being that consecutive saves in one editing session are
-superseded rather than appended, and that the index rebuilds on blur.
-
-**The body has no reversal and the attachment does.** Reversibility is
-one of the four invariants, and the body is the only content in the
-app a user writes by hand — yet §Reattaching gives the *attachment* an
-undo toast and the body has nothing, while saving itself unattended.
-The 5-second ticks are the undo stack if anyone wants them to be.
+**The session is also the reversal.** The editor's overflow menu
+carries **Undo edits**, which re-states the previous session's body and
+is available while the editor is open. The body's reversal is therefore
+the reachable-affordance mechanism Invariant 1 names for toggles, not a
+toast: no discrete act happened, so there is nothing for a toast to
+attach to (ADR 0035). The retrieval index re-embeds a note at the end
+of its session, not per keystroke
+(`04-ai/retrieval-layer.md`).
 
 **Note detail (read-only mode).** For notes attached to other
 entities, the attachment's detail shows the note preview. Tapping
@@ -182,6 +164,10 @@ command palette or a search field in the Notes mode.
 One per day, created automatically at day rollover
 (`02-architecture/day-as-unit.md`).
 
+**The name is exact.** The Daily Note is the note created by
+`day.note_created`. Any other note whose attachment is a Day is a
+day-attached note and is not "the Daily Note" (ADR 0036).
+
 - Title defaults to the date: "Tue, Sep 22."
 - Body starts empty.
 - The Daily Note is the AI's natural context anchor
@@ -210,10 +196,12 @@ Notes are created with an attachment:
 - From a habit detail: same.
 - From a protocol detail: same.
 - From a person detail: same.
-- From the Notes mode: pick an attachment target (search).
+- From the Notes mode: today's Day, with the attachment chip to change
+  it (ADR 0037).
 
 Reattaching: from the note editor's overflow menu, "Move to…"
-opens a target picker. Logs `note.reattached`.
+opens a target picker — the same picker the chip opens. Logs
+`note.reattached`.
 
 ### Markdown
 
@@ -244,34 +232,28 @@ canonical edge (`02-architecture/object-model.md`). The link is
 visual only; it does not appear in the graph.
 
 To avoid false positives on common words that are also names (Will,
-Grace, Mark, Rose, etc.), auto-linking requires **both** of these
+Grace, Mark, Rose, etc.), auto-linking requires **all three** of these
 conditions:
 
 1. The name appears in Title Case exactly as it does in the People
    list.
-2. The Person has appeared in a prior interaction (task, event, or
-   note) within the last 90 days.
+2. Exactly one Person has that name.
+3. It is not the first word of the note or of a sentence.
 
-If either condition fails, the name renders as plain text.
+If any condition fails, the name renders as plain text.
 
-**These two conditions fix two different errors, and only one of them
-is a property of the text.** Condition 1 prevents the *generic-word*
-error ("Mark the checkbox as done") and depends on the body and the
-People list, both of which are in the log. Condition 2 prevents the
-*stale-person* error and depends on **today's date** — so a note is not
-a stable document. Identical bytes link a name on day 20 since last
-contact and do not on day 111, with no signal to the reader that a link
-was suppressed. That is the **freshness** invariant ("never shown a
-value that silently changed") applied to the module whose entire
-content is the value.
+**The rule reads the note, not the clock** (ADR 0039). There is no
+recency condition: identical bytes link the same name on every day and
+on every device, which is the freshness invariant applied to the one
+module whose content is the rendered value. Condition 3 is what handles
+the generic-word error condition 1 cannot — "Mark the checkbox" is Title
+Case, and so is every imperative that starts with a name — and condition
+2 replaces disambiguation, because a visual-only link has nowhere to
+record which Sarah was chosen. Recency's real home is resurfacing, where
+the `people` surface already uses it (`03-experience/attention-budget.md`).
 
-**Recency belongs in disambiguation, not in rendering.** Its real use
-is choosing *which* Person when two share a name — a case this section
-does not mention. As a render gate it makes every note's appearance a
-function of the wall clock, and no projection can reproduce it from
-the log alone. Condition 1 should decide candidacy, position ("Mark
-the…", sentence-initial) should decide not-a-name, and recency should
-tiebreak.
+The cost is stated rather than hidden: a sentence-initial mention
+("Sarah said she'd send the deck") and a shared name both render plain.
 
 Auto-linking is a display feature. The user can disable it in
 settings (`auto_linking.enabled`).
@@ -312,15 +294,21 @@ and `source` per row within the note body.
 **Auto-linking, correctly applied.**
 
     Body: "Ask Mark about the pricing page before Friday."
-    Mark is in People, was linked in a task 20 days ago.
-    "Mark" renders as a link.
+    Mark is in People and no one else is named Mark.
+    "Mark" is mid-sentence, so it renders as a link.
 
 **Auto-linking, correctly skipped.**
 
     Body: "Mark the checkbox as done, then archive."
-    "Mark" is Title Case but Mark (person) has not appeared in the
-    last 90 days.
+    "Mark" is Title Case and Mark is in People, but it is the first
+    word of the note.
     Renders as plain text.
+
+**Auto-linking, skipped on a shared name.**
+
+    Body: "Ask Sarah about the deck."
+    Two People are named Sarah.
+    Renders as plain text; neither Sarah is guessed.
 
 **Extracting tasks.**
 

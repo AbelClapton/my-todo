@@ -109,10 +109,11 @@ The chip's controls and its exact thresholds are owned by
   source.
 - **Habit.** Created with `habit.created`. Appears in Habits → Today.
 - **Note.** Created with `note.created`, attached to today's Day by
-  default.
+  default. It is a day-attached note, so it appears in Recent and All
+  and not in Daily (ADR 0036).
 - **Unparsed.** Created as a note attached to today's Day, with
   the title prefixed "[unparsed]." Surfaces in the inbox sort
-  ritual.
+  ritual. It is a day-attached note for the same reason.
 
 #### The outcome this list omits
 
@@ -223,15 +224,14 @@ a capture:
 - Does not block on network. Everything is local-first.
 - Does not accept photos or file attachments.
 
-**Two of these contradict `05-modules/notes.md`, and both are
-resolvable in this doc's favour.**
+**One of these no longer contradicts `05-modules/notes.md`; the other
+still does.**
 
-*"Does not require the user to pick anything"* — that doc's New note
-action opens an attachment target picker "because a note without a
-parent is not a thing this app has". This flow creates exactly that
-kind of note: attached to today's Day, no decision. **The default
-parent already exists**, and the Notes mode is the one place not using
-it. The reconciliation options are in that doc's §Empty states.
+*"Does not require the user to pick anything"* — resolved in this
+doc's favour. That doc's New note action used to open an attachment
+target picker "because a note without a parent is not a thing this app
+has"; it now starts on today's Day with the chip as its picker
+(ADR 0037), so the default parent is the answer on both paths.
 
 *"Does not use a full-screen editor"* — but a captured note is a note,
 and that doc specifies the only way to edit one: a full-screen markdown

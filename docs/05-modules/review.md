@@ -106,9 +106,8 @@ review as a preview card.
 **What "a Note" means for the surface it opens on.**
 `05-modules/notes.md` defines four note surfaces — List, Editor, Note
 detail (read-only) and Search — and a Note's Screen *is* the **Editor**:
-"A markdown editor. Title field at top, body below. Autosaves on blur and
-every 5 seconds while typing. No save button." So reading the app's
-highest-value output means opening a markdown editor.
+"A markdown editor. Title field at top, body below. No save button." So
+reading the app's highest-value output means opening a markdown editor.
 
 That has a second consequence the invariant above depends on. Invariant 4
 requires the review to cite its sources and their freshness, and **both
