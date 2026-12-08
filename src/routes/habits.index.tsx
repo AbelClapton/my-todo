@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-
 import { HabitsMode, type HabitsScope } from '@/ui/modes/habits/habits-mode';
 
 /**

@@ -1,6 +1,6 @@
 import type { ComplianceState } from '@/domain/atoms/habit';
 
-import type { ComplianceCell } from './habits';
+import type { ComplianceCell } from '@/projections/habit-cells';
 
 /**
  * The compliance strip (`05-modules/habits.md` §Compliance chart).

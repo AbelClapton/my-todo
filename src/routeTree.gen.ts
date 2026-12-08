@@ -18,6 +18,7 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as EventEventIdRouteImport } from './routes/event.$eventId'
 import { Route as EventNewRouteImport } from './routes/event.new'
 import { Route as HabitsIndexRouteImport } from './routes/habits.index'
+import { Route as HabitsHabitIdRouteImport } from './routes/habits.$habitId'
 import { Route as HabitsNewRouteImport } from './routes/habits.new'
 import { Route as TaskTaskIdRouteImport } from './routes/task.$taskId'
 import { Route as EventEventIdIndexRouteImport } from './routes/event.$eventId.index'
@@ -68,6 +69,11 @@ const HabitsIndexRoute = HabitsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => HabitsRoute,
 } as any)
+const HabitsHabitIdRoute = HabitsHabitIdRouteImport.update({
+  id: '/$habitId',
+  path: '/$habitId',
+  getParentRoute: () => HabitsRoute,
+} as any)
 const HabitsNewRoute = HabitsNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/event/$eventId': typeof EventEventIdRouteWithChildren
   '/event/new': typeof EventNewRoute
+  '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits/': typeof HabitsIndexRoute
@@ -111,6 +118,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof TasksRoute
   '/welcome': typeof WelcomeRoute
   '/event/new': typeof EventNewRoute
+  '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits': typeof HabitsIndexRoute
@@ -127,6 +135,7 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/event/$eventId': typeof EventEventIdRouteWithChildren
   '/event/new': typeof EventNewRoute
+  '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits/': typeof HabitsIndexRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/event/$eventId'
     | '/event/new'
+    | '/habits/$habitId'
     | '/habits/new'
     | '/task/$taskId'
     | '/habits/'
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/welcome'
     | '/event/new'
+    | '/habits/$habitId'
     | '/habits/new'
     | '/task/$taskId'
     | '/habits'
@@ -172,6 +183,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/event/$eventId'
     | '/event/new'
+    | '/habits/$habitId'
     | '/habits/new'
     | '/task/$taskId'
     | '/habits/'
@@ -256,6 +268,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitsIndexRouteImport
       parentRoute: typeof HabitsRoute
     }
+    '/habits/$habitId': {
+      id: '/habits/$habitId'
+      path: '/$habitId'
+      fullPath: '/habits/$habitId'
+      preLoaderRoute: typeof HabitsHabitIdRouteImport
+      parentRoute: typeof HabitsRoute
+    }
     '/habits/new': {
       id: '/habits/new'
       path: '/new'
@@ -288,11 +307,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface HabitsRouteChildren {
+  HabitsHabitIdRoute: typeof HabitsHabitIdRoute
   HabitsNewRoute: typeof HabitsNewRoute
   HabitsIndexRoute: typeof HabitsIndexRoute
 }
 
 const HabitsRouteChildren: HabitsRouteChildren = {
+  HabitsHabitIdRoute: HabitsHabitIdRoute,
   HabitsNewRoute: HabitsNewRoute,
   HabitsIndexRoute: HabitsIndexRoute,
 }

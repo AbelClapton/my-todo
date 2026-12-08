@@ -151,6 +151,29 @@ test('History draws a strip per habit, and the window changes', async ({ page })
   await expect(page.getByLabel('To', { exact: true })).toHaveValue('2026-09-28');
 });
 
+test('a habit opens its detail with the chart and streaks', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Meditate', '1 minute');
+  await page.getByRole('button', { name: 'Check Meditate' }).click();
+  await expect(page.getByText('1/1')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Meditate' }).click();
+  await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible();
+  await expect(page.getByText('Daily · Inbox · 1 minute')).toBeVisible();
+
+  await expect(page.getByRole('heading', { name: 'Last 28 days' })).toBeVisible();
+  await expect(page.getByText('1 full · 0 minimum · 0 repair · 0 skip · 0 missed')).toBeVisible();
+  await expect(page.getByRole('img', { name: /1 scheduled day, 1 done/ })).toBeVisible();
+
+  // A habit created and checked today is a streak of one.
+  await expect(page.getByRole('heading', { name: 'Streaks' })).toBeVisible();
+  await expect(page.getByRole('definition').first()).toHaveText('1');
+  await expect(page.getByRole('definition').nth(1)).toHaveText('1');
+
+  await page.getByRole('link', { name: 'Back to habits' }).click();
+  await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
+});
+
 test('a weekly habit is only due on its days', async ({ page }) => {
   await openHabits(page);
 

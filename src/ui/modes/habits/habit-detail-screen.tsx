@@ -1,0 +1,100 @@
+import { Link } from '@tanstack/react-router';
+
+import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { useLog } from '@/ui/data/use-log';
+
+import { cadenceLabel } from './habits';
+import { ComplianceStrip } from './compliance-strip';
+import { useHabitDetail } from './use-habits';
+
+/**
+ * Habit detail (`05-modules/habits.md` §Surfaces — Habit detail).
+ *
+ * The doc's order is name, cadence, minimum-viable, Area, parent protocol, the
+ * compliance chart, and history. **The parent protocol is absent, not stubbed**:
+ * nothing can put a habit in a protocol before Phase 4, and a row that always
+ * says "none" is a claim rather than a fact.
+ *
+ * The chart is the 28-day strip the History scope uses, and the counts beside it
+ * are `habit_compliance`'s own — *"18 of 28 days"*, not a percentage, because
+ * counts are honest (`§The habit row`). Streaks sit below as the display variant
+ * they are, computed over **scheduled** days.
+ */
+export function HabitDetailScreen({ habitId }: { readonly habitId: string }) {
+  const { status } = useLog();
+  const detail = useHabitDetail(habitId);
+
+  if (detail.plan === undefined || detail.compliance === undefined || detail.streak === undefined) {
+    return status === 'ready' ? <MissingHabit /> : <main className="min-h-dvh" />;
+  }
+
+  const { habit } = detail.plan;
+  const counts = detail.compliance;
+  const done = counts.full + counts.minimum + counts.repair;
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
+      <div className="flex flex-col gap-space-2">
+        <h1 className="text-type-title-1 text-text-primary">{habit.name}</h1>
+        <p className="text-type-body text-text-secondary">
+          {cadenceLabel(habit.cadence)} · {detail.areaName}
+          {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
+        </p>
+      </div>
+
+      <section aria-label="Compliance" className="flex flex-col gap-space-2">
+        <div className="flex items-baseline justify-between gap-space-3">
+          <h2 className="text-type-title-3 text-text-primary">Last 28 days</h2>
+          <span className="text-type-body tabular-nums text-text-primary">
+            {done}/{counts.scheduled}
+          </span>
+        </div>
+        <p className="text-type-footnote text-text-secondary">
+          {counts.full} full · {counts.minimum} minimum · {counts.repair} repair · {counts.skipped}{' '}
+          skip · {counts.missed} missed
+        </p>
+        <ComplianceStrip cells={detail.cells} label={detail.label} />
+      </section>
+
+      <section aria-label="Streaks" className="flex flex-col gap-space-2">
+        <h2 className="text-type-title-3 text-text-primary">Streaks</h2>
+        <dl className="flex gap-space-7">
+          <div className="flex flex-col">
+            <dt className="text-type-footnote text-text-secondary">Current</dt>
+            <dd className="text-type-title-1 tabular-nums text-text-primary">
+              {detail.streak.current}
+            </dd>
+          </div>
+          <div className="flex flex-col">
+            <dt className="text-type-footnote text-text-secondary">Longest</dt>
+            <dd className="text-type-title-1 tabular-nums text-text-primary">
+              {detail.streak.longest}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <Link
+        to="/habits"
+        className={`self-start rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
+      >
+        Back to habits
+      </Link>
+    </main>
+  );
+}
+
+function MissingHabit() {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
+      <h1 className="text-type-title-1 text-text-primary">Habit not found</h1>
+      <p className="text-type-body text-text-secondary">This habit is not in the log.</p>
+      <Link
+        to="/habits"
+        className={`self-start rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
+      >
+        Back to habits
+      </Link>
+    </main>
+  );
+}

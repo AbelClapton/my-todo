@@ -394,7 +394,13 @@ function HistoryRowItem({ row }: { readonly row: HistoryRow }) {
   return (
     <li className="flex flex-col gap-space-2 py-space-3">
       <div className="flex items-baseline gap-space-3">
-        <span className="min-w-0 flex-1 text-type-body text-text-primary">{habit.name}</span>
+        <Link
+          to="/habits/$habitId"
+          params={{ habitId: habit.id }}
+          className="min-w-0 flex-1 text-type-body text-text-primary"
+        >
+          {habit.name}
+        </Link>
         <span className="shrink-0 text-type-footnote tabular-nums text-text-secondary">
           {completed}/{row.compliance.scheduled}
         </span>
@@ -407,14 +413,21 @@ function HistoryRowItem({ row }: { readonly row: HistoryRow }) {
   );
 }
 
-/** Name, cadence · area · minimum, and the count — the row without an action. */function AllRow({ row }: { readonly row: HabitRow }) {
+/** Name, cadence · area · minimum, and the count — the row without an action. */
+function AllRow({ row }: { readonly row: HabitRow }) {
   const { habit } = row.plan;
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
 
   return (
     <li className="flex min-h-row-default items-center gap-space-3">
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-type-body text-text-primary">{habit.name}</span>
+        <Link
+          to="/habits/$habitId"
+          params={{ habitId: habit.id }}
+          className="text-type-body text-text-primary"
+        >
+          {habit.name}
+        </Link>
         <span className="text-type-footnote text-text-secondary">
           {cadenceLabel(habit.cadence)} · {row.areaName}
           {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
@@ -526,7 +539,13 @@ function TodayRow({
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-type-body text-text-primary">{habit.name}</span>
+        <Link
+          to="/habits/$habitId"
+          params={{ habitId: habit.id }}
+          className="text-type-body text-text-primary"
+        >
+          {habit.name}
+        </Link>
         <span className="text-type-footnote text-text-secondary">
           {cadenceLabel(habit.cadence)} · {row.areaName}
           {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}

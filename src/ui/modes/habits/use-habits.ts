@@ -4,24 +4,19 @@ import type { LoggedComplianceState } from '@/domain/atoms/habit';
 import { DEFAULT_DAY_BOUNDARY_HOUR, dayAt } from '@/domain/day';
 import type { DateString } from '@/domain/ids';
 import { foldLog } from '@/projections/framework';
+import { complianceCells, type ComplianceCell } from '@/projections/habit-cells';
 import {
   habitCompliance,
   type ComplianceWindow,
   type HabitCompliance,
 } from '@/projections/habit-compliance';
 import { applyHabitEntry, emptyHabitFold, type HabitPlan } from '@/projections/habit-fold';
+import { habitStreakFor, type HabitStreak } from '@/projections/habit-streak';
 
 import { useAreas, type AreaOption } from '@/ui/data/use-areas';
 import { useLog } from '@/ui/data/use-log';
 
-import {
-  cellsLabel,
-  complianceCells,
-  complianceWindow,
-  habitIsDue,
-  windowOf,
-  type ComplianceCell,
-} from './habits';
+import { cellsLabel, complianceWindow, habitIsDue, windowOf } from './habits';
 
 /**
  * What the Habits mode reads (`05-modules/habits.md` §Scopes).
@@ -191,4 +186,51 @@ export function useHabits(historyWindow: HistoryWindowSpec = { days: 30 }): UseH
   );
 
   return { today, todayRows, groups, historyRows, window, canWrite };
+}
+
+export type HabitDetail = {
+  readonly today: DateString;
+  readonly plan: HabitPlan | undefined;
+  readonly areaName: string;
+  /** The last 28 days, which is what the detail draws. */
+  readonly window: ComplianceWindow;
+  readonly compliance: HabitCompliance | undefined;
+  readonly cells: readonly ComplianceCell[];
+  readonly label: string;
+  readonly streak: HabitStreak | undefined;
+  readonly canWrite: boolean;
+};
+
+export function useHabitDetail(habitId: string): HabitDetail {
+  const { today, plans, nameOf, tzOffsetMinutes, canWrite } = useHabitsBase();
+
+  return useMemo<HabitDetail>(() => {
+    const plan = plans.find((candidate) => candidate.habit.id === habitId);
+    const window = complianceWindow(today);
+    if (plan === undefined) {
+      return {
+        today,
+        plan: undefined,
+        areaName: '',
+        window,
+        compliance: undefined,
+        cells: [],
+        label: '',
+        streak: undefined,
+        canWrite,
+      };
+    }
+    const cells = complianceCells(plan, window, tzOffsetMinutes);
+    return {
+      today,
+      plan,
+      areaName: nameOf(plan.habit.area_id),
+      window,
+      compliance: habitCompliance(plan, window, tzOffsetMinutes),
+      cells,
+      label: cellsLabel(cells, window),
+      streak: habitStreakFor(plan, today, tzOffsetMinutes),
+      canWrite,
+    };
+  }, [canWrite, habitId, nameOf, plans, today, tzOffsetMinutes]);
 }
