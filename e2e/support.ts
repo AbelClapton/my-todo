@@ -90,8 +90,7 @@ export async function openCalendarTheDayAfterOnboarding(page: Page): Promise<voi
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 }
 
-export async function openHabits(page: Page): Promise<void> {
-  await page.clock.setFixedTime(FIXED_NOW);
+export async function openHabits(page: Page): Promise<void> {  await page.clock.setFixedTime(FIXED_NOW);
   await startAt(page, '/habits');
   await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
 }
@@ -125,8 +124,7 @@ export async function openTasks(page: Page): Promise<void> {  await page.clock.s
   await expect(page.getByRole('textbox', { name: 'Capture a task' })).toBeEnabled();
 }
 
-export async function capture(page: Page, title: string): Promise<void> {
-  const input = page.getByRole('textbox', { name: 'Capture a task' });
+export async function capture(page: Page, title: string): Promise<void> {  const input = page.getByRole('textbox', { name: 'Capture a task' });
   const add = page.getByRole('button', { name: 'Add' });
   await input.fill(title);
   // The value has to have reached React before the click, or the button is
@@ -191,4 +189,30 @@ export async function swipe(page: Page, title: string, dx: number): Promise<void
 export async function openDeferSheet(page: Page, title: string): Promise<void> {
   await swipe(page, title, -160);
   await expect(page.getByRole('dialog')).toBeVisible();
+}
+
+export async function openNotes(page: Page): Promise<void> {
+  await page.clock.setFixedTime(FIXED_NOW);
+  await startAt(page, '/notes');
+  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+}
+
+/**
+ * A note written through the editor and closed, which is the only entrance built.
+ *
+ * The closing click is what flushes the session (ADR 0035), so the assertion
+ * after it is the first moment the note is in the log at all.
+ */
+export async function writeNote(page: Page, body: string, title?: string): Promise<void> {
+  await page.getByRole('link', { name: 'New note' }).click();
+  const editorBody = page.getByRole('textbox', { name: 'Body' });
+  // The fields enable once the log has opened, which is the app's own signal
+  // that a write will survive — the same rule the Tasks capture field follows.
+  await expect(editorBody).toBeEnabled();
+  if (title !== undefined) {
+    await page.getByRole('textbox', { name: 'Title' }).fill(title);
+  }
+  await editorBody.fill(body);
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
 }

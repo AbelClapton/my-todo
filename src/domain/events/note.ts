@@ -9,9 +9,9 @@ import { DateStringSchema, UlidSchema } from '../ids';
  * unattached — only reattached. There is no removal state (ADR 0016), so there
  * is no `note.archived`.
  *
- * `note.edited` carries the **whole body**, and the log states no coalescing
- * rule, which is why the editor's write rate is a decision still open rather
- * than an implementation detail.
+ * `note.edited` carries the **whole body**, and ADR 0035 is what keeps that
+ * affordable: every write belongs to an editing **session**, and a projection
+ * reads the last entry in a session rather than all of them.
  */
 
 export const AttachmentTargetSchema = z.discriminatedUnion('type', [
@@ -35,6 +35,12 @@ export const NoteEditedSchema = z.object({
   note_id: UlidSchema,
   body: z.string(),
   title: z.string().max(500).optional(),
+  /**
+   * The editing session (ADR 0035). Entries sharing one resolve to the last of
+   * them, so an editor can flush without stacking bodies. Optional because an
+   * entry written before the ADR has none, and is then a session of its own.
+   */
+  session: z.string().min(1).optional(),
 });
 
 export const NoteReattachedSchema = z.object({

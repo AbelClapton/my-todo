@@ -6,10 +6,12 @@ import {
   openCalendar,
   openDeferSheet,
   openHabits,
+  openNotes,
   openTasks,
   openYear,
   rowFor,
   seed,
+  writeNote,
 } from './support';
 
 /**
@@ -131,5 +133,41 @@ test('the habit detail screen', async ({ page }) => {
   await page.getByRole('button', { name: 'Check Meditate' }).click();
   await page.getByRole('link', { name: 'Meditate' }).click();
   await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('the Notes screen', async ({ page }) => {
+  await openNotes(page);
+  await expectNoViolations(page);
+});
+
+test('the Notes screen, with a note', async ({ page }) => {
+  await openNotes(page);
+  await writeNote(page, 'Felt sharp this morning.');
+  await expectNoViolations(page);
+});
+
+test('the Notes screen, All scope', async ({ page }) => {
+  await openNotes(page);
+  await writeNote(page, 'Felt sharp this morning.');
+  await page.getByRole('button', { name: 'All' }).click();
+  await expect(page.getByRole('group', { name: 'Attachment' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('the note editor', async ({ page }) => {
+  await openNotes(page);
+  await writeNote(page, 'Felt sharp this morning.');
+  await page.getByRole('link', { name: /Felt sharp this morning/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Body' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('the attachment picker', async ({ page }) => {
+  await openNotes(page);
+  await writeNote(page, 'Felt sharp this morning.');
+  await page.getByRole('link', { name: /Felt sharp this morning/ }).click();
+  await page.getByRole('button', { name: /^→ / }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await expectNoViolations(page);
 });

@@ -43,14 +43,13 @@ can have).
   by other flows (reviews, retrospectives, captures) are **day-attached
   notes**: they appear under Recent and All, never here.
 
-**Daily filters on the event that created the note, not on the
-attachment** (ADR 0036). `note.created` and `day.note_created` both
-produce a Note whose attachment is a Day, so attachment alone cannot
-tell them apart — and `06-flows/capture.md` attaches every unparsed
-capture to today's Day, which would put a dozen notes in a scope that
-promises one. The scope reads `day.note_created` (and the legacy
-`daily_note.created`) only, and `note_list` carries the creating entry
-for it to read (`02-architecture/projections.md`).
+**Daily filters on the Day's own entry, not on the attachment**
+(ADR 0036). `note.created` and `day.note_created` both end with a Note
+whose attachment is a Day, so attachment alone cannot tell them apart —
+and `06-flows/capture.md` attaches every unparsed capture to today's
+Day, which would put a dozen notes in a scope that promises one. The
+scope is a list of **Days**: it reads `day.note_created`, and shows the
+note that entry names (`02-architecture/projections.md`).
 
 ### Empty states
 
@@ -164,8 +163,8 @@ command palette or a search field in the Notes mode.
 One per day, created automatically at day rollover
 (`02-architecture/day-as-unit.md`).
 
-**The name is exact.** The Daily Note is the note created by
-`day.note_created`. Any other note whose attachment is a Day is a
+**The name is exact.** The Daily Note is the note that a Day's
+`day.note_created` names. Any other note whose attachment is a Day is a
 day-attached note and is not "the Daily Note" (ADR 0036).
 
 - Title defaults to the date: "Tue, Sep 22."

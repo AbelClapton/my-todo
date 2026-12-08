@@ -62,12 +62,15 @@ Streaks are a display variant; compliance is the canonical measure.
 
 **`note_list`** — notes with the entity each is attached to, filtered
 by scope (`recent`, `all`, `daily`) and by attachment type, Area, or
-Person. Each note carries **`created_by`**, the type of the entry that
-created it, because the two entries that create a Note are not the same
-claim: `day.note_created` is the day's own note and `note.created` is a
-note that happens to sit on a Day. The `daily` scope reads only the
-first — `day.note_created` and its legacy `daily_note.created` — which
-is what makes "one per day" true by construction (ADR 0036).
+Person. The scopes are not three filters on one list:
+
+- `recent` — notes edited in the last 14 days, newest first.
+- `all` — every note.
+- `daily` — **a list of Days.** It reads `day.note_created` and shows the
+  note each entry names, so it holds one per Day by construction. A
+  `note.created` attached to a Day that no `day.note_created` names is a
+  **day-attached note** and appears in the other two scopes only
+  (ADR 0036).
 
 **`protocol_report`** — baseline vs. active window comparison for a
 protocol, with per-habit compliance. Params: `{ protocol_id }`.

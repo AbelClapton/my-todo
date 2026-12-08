@@ -96,8 +96,11 @@ function patchEvent(
  * The Event fold. `calendar.mirrored` carries no title, no start and no Day, so it
  * cannot create an event — it only re-states facts about one a normalized entry
  * already created (`calendar.*` mirrors arrive in Phase 7).
+ *
+ * Exported because `note_list` resolves the Area and Person a note inherits from
+ * its attachment, and an Event's people are part of that answer.
  */
-function applyCalendarEntry(
+export function applyCalendarEntry(
   events: readonly CalendarEvent[],
   entry: LogEntry,
 ): readonly CalendarEvent[] {

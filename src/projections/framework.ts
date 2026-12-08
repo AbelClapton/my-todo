@@ -21,6 +21,7 @@ export type ProjectionName =
   | 'now_line'
   | 'habit_compliance'
   | 'habit_streak'
+  | 'note_list'
   | 'protocol_report'
   | 'weekly_review'
   | 'inbox'
@@ -86,12 +87,12 @@ export const INVALIDATION: Readonly<Record<EventDomain, readonly ProjectionName[
   ],
   calendar: ['day_view', 'now_line', 'weekly_review', 'search_results'],
   habit: ['habit_compliance', 'habit_streak', 'day_view', 'weekly_review'],
-  note: ['task_detail', 'search_results'],
+  note: ['task_detail', 'note_list', 'search_results'],
   protocol: ['protocol_report', 'day_view', 'weekly_review'],
   area: ['task_list', 'weekly_review', 'area_list'],
   goal: ['goal_list', 'goal_detail', 'weekly_review'],
   person: ['task_list', 'search_results'],
-  day: ['day_view', 'now_line', 'weekly_review'],
+  day: ['day_view', 'note_list', 'now_line', 'weekly_review'],
   // AI entries affect state only through the entries they produce, and settings
   // are their own projection. Neither invalidates a domain projection.
   ai: [],

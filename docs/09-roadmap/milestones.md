@@ -66,6 +66,15 @@ Criteria:
 - [ ] Gesture vocabulary is identical across all modes.
 - [ ] Motion vocabulary is identical across all transitions.
 
+**The Notes criterion is five of six targets.** A note can be created on a Task,
+an Event, a Habit or a Day from its detail screen, and on a Person through the
+picker, and the Notes mode reads all of them back. **Protocol is the one that
+cannot be green yet**: there is no Protocol entity to attach to before Phase 4,
+and the picker offers no option that leads nowhere
+(`05-modules/notes.md`, ADR 0037). The criterion is therefore open rather than
+partly met, on the same rule the Habits criterion followed: a milestone is met
+when every criterion passes.
+
 ### M3 — On-device AI
 
 **Claim:** The app feels smart without a network.

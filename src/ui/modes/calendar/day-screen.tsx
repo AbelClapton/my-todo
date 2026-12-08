@@ -285,17 +285,30 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
 
       {day.notes.length === 0 ? null : (
         <section aria-label="Day notes" className="flex flex-col gap-space-3">
-          <h2 className="text-type-title-3 text-text-primary">Notes</h2>
+          <div className="flex items-baseline justify-between gap-space-3">
+            <h2 className="text-type-title-3 text-text-primary">Notes</h2>
+            {/* Beyond the auto-created Daily Note, a Day may carry others
+                (`05-modules/notes.md` §The Daily Note). */}
+            <Link
+              to="/notes/new"
+              search={{ to: `day:${day.date}` }}
+              className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
+            >
+              Add note
+            </Link>
+          </div>
           {day.notes.map((note) => (
-            <article
+            <Link
               key={note.id}
-              className="flex flex-col gap-space-1 rounded-lg border border-border-subtle bg-surface-1 p-space-4"
+              to="/notes/$noteId"
+              params={{ noteId: note.id }}
+              className={`flex flex-col gap-space-1 rounded-lg border border-border-subtle bg-surface-1 p-space-4 ${FOCUS_RING}`}
             >
               {note.title === undefined ? null : (
                 <h3 className="text-type-subhead text-text-primary">{note.title}</h3>
               )}
               <p className="line-clamp-2 text-type-body text-text-secondary">{note.body}</p>
-            </article>
+            </Link>
           ))}
         </section>
       )}

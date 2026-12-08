@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { useLog } from '@/ui/data/use-log';
+import { NotesSection } from '@/ui/modes/notes/note-preview';
+import { useNotesFor } from '@/ui/modes/notes/use-notes';
 
 import { cadenceLabel } from './habits';
 import { ComplianceStrip } from './compliance-strip';
@@ -23,6 +25,7 @@ import { useHabitDetail } from './use-habits';
 export function HabitDetailScreen({ habitId }: { readonly habitId: string }) {
   const { status } = useLog();
   const detail = useHabitDetail(habitId);
+  const notes = useNotesFor({ type: 'habit', id: habitId });
 
   if (detail.plan === undefined || detail.compliance === undefined || detail.streak === undefined) {
     return status === 'ready' ? <MissingHabit /> : <main className="min-h-dvh" />;
@@ -73,6 +76,8 @@ export function HabitDetailScreen({ habitId }: { readonly habitId: string }) {
           </div>
         </dl>
       </section>
+
+      <NotesSection target={{ type: 'habit', id: habit.id }} notes={notes} />
 
       <Link
         to="/habits"

@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { useLog } from '@/ui/data/use-log';
 import { formatDay } from '@/ui/format';
+import { NotesSection } from '@/ui/modes/notes/note-preview';
+import { useNotesFor } from '@/ui/modes/notes/use-notes';
 
 import { localClock, useEvent } from './use-event';
 
@@ -23,6 +25,7 @@ import { localClock, useEvent } from './use-event';
 export function EventDetailScreen({ eventId }: { readonly eventId: string }) {
   const { status } = useLog();
   const { event } = useEvent(eventId);
+  const notes = useNotesFor({ type: 'event', id: eventId });
 
   // The first paint has no data because the log is local and opens in the browser
   // (`02-architecture/local-first.md`), so an absent event means "not read yet"
@@ -49,6 +52,8 @@ export function EventDetailScreen({ eventId }: { readonly eventId: string }) {
           </p>
         )}
       </div>
+
+      <NotesSection target={{ type: 'event', id: event.id }} notes={notes} />
 
       <div className="flex flex-col gap-space-3">
         {event.source === 'in_app' ? (

@@ -5,6 +5,7 @@ import { computeTaskDetail } from '@/projections/task-detail';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { useLog } from '@/ui/data/use-log';
+import { NotesSection } from '@/ui/modes/notes/note-preview';
 
 import { useAreaNames } from './use-tasks';
 
@@ -23,9 +24,10 @@ import { useAreaNames } from './use-tasks';
  *   set, and every slot opens that field's picker. No picker exists yet — the
  *   date picker is a Calendar overlay (Phase 1) and the hour is the chip row
  *   ADR 0031 specifies.
- * - **"Schedule to day", reschedule, link person, link note, break down,
- *   research.** The first two need the date picker, the next two need the person
- *   picker and the note editor, and the last two are Tier 2 (Phase 3).
+ * - **"Schedule to day", reschedule, link person, break down, research.** The
+ *   first two need the date picker, the next needs the person picker, and the
+ *   last two are Tier 2 (Phase 3). A note is not among them any more: the Notes
+ *   block at the foot of the screen writes one onto this task (ADR 0037).
  * - **Completion is not here on purpose.** `tasks.md` lists it on the row — the
  *   checkbox and swipe right — not among the detail's actions, and the undo
  *   toast lives with the list.
@@ -87,23 +89,7 @@ export function TaskDetailScreen({ taskId }: { readonly taskId: string }) {
             </section>
           )}
 
-          {detail.notes.length === 0 ? null : (
-            <section className="flex flex-col gap-space-2">
-              <h2 className="text-type-title-3 text-text-primary">Notes</h2>
-              <ul className="flex flex-col gap-space-4">
-                {detail.notes.map((note) => (
-                  <li key={note.id} className="flex flex-col gap-space-1">
-                    {note.title === undefined ? null : (
-                      <h3 className="text-type-subhead text-text-secondary">{note.title}</h3>
-                    )}
-                    <p className="max-w-prose whitespace-pre-wrap text-type-body text-text-primary">
-                      {note.body}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <NotesSection target={{ type: 'task', id: detail.task.id }} notes={detail.notes} />
         </>
       )}
     </main>

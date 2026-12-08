@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HabitsRouteImport } from './routes/habits'
+import { Route as NotesRouteImport } from './routes/notes'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ShutdownRouteImport } from './routes/shutdown'
 import { Route as TasksRouteImport } from './routes/tasks'
@@ -20,6 +21,9 @@ import { Route as EventNewRouteImport } from './routes/event.new'
 import { Route as HabitsIndexRouteImport } from './routes/habits.index'
 import { Route as HabitsHabitIdRouteImport } from './routes/habits.$habitId'
 import { Route as HabitsNewRouteImport } from './routes/habits.new'
+import { Route as NotesIndexRouteImport } from './routes/notes.index'
+import { Route as NotesNoteIdRouteImport } from './routes/notes.$noteId'
+import { Route as NotesNewRouteImport } from './routes/notes.new'
 import { Route as TaskTaskIdRouteImport } from './routes/task.$taskId'
 import { Route as EventEventIdIndexRouteImport } from './routes/event.$eventId.index'
 import { Route as EventEventIdEditRouteImport } from './routes/event.$eventId.edit'
@@ -32,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const HabitsRoute = HabitsRouteImport.update({
   id: '/habits',
   path: '/habits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotesRoute = NotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanRoute = PlanRouteImport.update({
@@ -79,6 +88,21 @@ const HabitsNewRoute = HabitsNewRouteImport.update({
   path: '/new',
   getParentRoute: () => HabitsRoute,
 } as any)
+const NotesIndexRoute = NotesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NotesRoute,
+} as any)
+const NotesNoteIdRoute = NotesNoteIdRouteImport.update({
+  id: '/$noteId',
+  path: '/$noteId',
+  getParentRoute: () => NotesRoute,
+} as any)
+const NotesNewRoute = NotesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => NotesRoute,
+} as any)
 const TaskTaskIdRoute = TaskTaskIdRouteImport.update({
   id: '/task/$taskId',
   path: '/task/$taskId',
@@ -98,6 +122,7 @@ const EventEventIdEditRoute = EventEventIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
+  '/notes': typeof NotesRouteWithChildren
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
   '/tasks': typeof TasksRoute
@@ -106,8 +131,11 @@ export interface FileRoutesByFullPath {
   '/event/new': typeof EventNewRoute
   '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
+  '/notes/$noteId': typeof NotesNoteIdRoute
+  '/notes/new': typeof NotesNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits/': typeof HabitsIndexRoute
+  '/notes/': typeof NotesIndexRoute
   '/event/$eventId/edit': typeof EventEventIdEditRoute
   '/event/$eventId/': typeof EventEventIdIndexRoute
 }
@@ -120,8 +148,11 @@ export interface FileRoutesByTo {
   '/event/new': typeof EventNewRoute
   '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
+  '/notes/$noteId': typeof NotesNoteIdRoute
+  '/notes/new': typeof NotesNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits': typeof HabitsIndexRoute
+  '/notes': typeof NotesIndexRoute
   '/event/$eventId/edit': typeof EventEventIdEditRoute
   '/event/$eventId': typeof EventEventIdIndexRoute
 }
@@ -129,6 +160,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
+  '/notes': typeof NotesRouteWithChildren
   '/plan': typeof PlanRoute
   '/shutdown': typeof ShutdownRoute
   '/tasks': typeof TasksRoute
@@ -137,8 +169,11 @@ export interface FileRoutesById {
   '/event/new': typeof EventNewRoute
   '/habits/$habitId': typeof HabitsHabitIdRoute
   '/habits/new': typeof HabitsNewRoute
+  '/notes/$noteId': typeof NotesNoteIdRoute
+  '/notes/new': typeof NotesNewRoute
   '/task/$taskId': typeof TaskTaskIdRoute
   '/habits/': typeof HabitsIndexRoute
+  '/notes/': typeof NotesIndexRoute
   '/event/$eventId/edit': typeof EventEventIdEditRoute
   '/event/$eventId/': typeof EventEventIdIndexRoute
 }
@@ -147,6 +182,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/habits'
+    | '/notes'
     | '/plan'
     | '/shutdown'
     | '/tasks'
@@ -155,8 +191,11 @@ export interface FileRouteTypes {
     | '/event/new'
     | '/habits/$habitId'
     | '/habits/new'
+    | '/notes/$noteId'
+    | '/notes/new'
     | '/task/$taskId'
     | '/habits/'
+    | '/notes/'
     | '/event/$eventId/edit'
     | '/event/$eventId/'
   fileRoutesByTo: FileRoutesByTo
@@ -169,14 +208,18 @@ export interface FileRouteTypes {
     | '/event/new'
     | '/habits/$habitId'
     | '/habits/new'
+    | '/notes/$noteId'
+    | '/notes/new'
     | '/task/$taskId'
     | '/habits'
+    | '/notes'
     | '/event/$eventId/edit'
     | '/event/$eventId'
   id:
     | '__root__'
     | '/'
     | '/habits'
+    | '/notes'
     | '/plan'
     | '/shutdown'
     | '/tasks'
@@ -185,8 +228,11 @@ export interface FileRouteTypes {
     | '/event/new'
     | '/habits/$habitId'
     | '/habits/new'
+    | '/notes/$noteId'
+    | '/notes/new'
     | '/task/$taskId'
     | '/habits/'
+    | '/notes/'
     | '/event/$eventId/edit'
     | '/event/$eventId/'
   fileRoutesById: FileRoutesById
@@ -194,6 +240,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HabitsRoute: typeof HabitsRouteWithChildren
+  NotesRoute: typeof NotesRouteWithChildren
   PlanRoute: typeof PlanRoute
   ShutdownRoute: typeof ShutdownRoute
   TasksRoute: typeof TasksRoute
@@ -217,6 +264,13 @@ declare module '@tanstack/react-router' {
       path: '/habits'
       fullPath: '/habits'
       preLoaderRoute: typeof HabitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notes': {
+      id: '/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof NotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan': {
@@ -282,6 +336,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitsNewRouteImport
       parentRoute: typeof HabitsRoute
     }
+    '/notes/': {
+      id: '/notes/'
+      path: '/'
+      fullPath: '/notes/'
+      preLoaderRoute: typeof NotesIndexRouteImport
+      parentRoute: typeof NotesRoute
+    }
+    '/notes/$noteId': {
+      id: '/notes/$noteId'
+      path: '/$noteId'
+      fullPath: '/notes/$noteId'
+      preLoaderRoute: typeof NotesNoteIdRouteImport
+      parentRoute: typeof NotesRoute
+    }
+    '/notes/new': {
+      id: '/notes/new'
+      path: '/new'
+      fullPath: '/notes/new'
+      preLoaderRoute: typeof NotesNewRouteImport
+      parentRoute: typeof NotesRoute
+    }
     '/task/$taskId': {
       id: '/task/$taskId'
       path: '/task/$taskId'
@@ -321,6 +396,20 @@ const HabitsRouteChildren: HabitsRouteChildren = {
 const HabitsRouteWithChildren =
   HabitsRoute._addFileChildren(HabitsRouteChildren)
 
+interface NotesRouteChildren {
+  NotesNoteIdRoute: typeof NotesNoteIdRoute
+  NotesNewRoute: typeof NotesNewRoute
+  NotesIndexRoute: typeof NotesIndexRoute
+}
+
+const NotesRouteChildren: NotesRouteChildren = {
+  NotesNoteIdRoute: NotesNoteIdRoute,
+  NotesNewRoute: NotesNewRoute,
+  NotesIndexRoute: NotesIndexRoute,
+}
+
+const NotesRouteWithChildren = NotesRoute._addFileChildren(NotesRouteChildren)
+
 interface EventEventIdRouteChildren {
   EventEventIdEditRoute: typeof EventEventIdEditRoute
   EventEventIdIndexRoute: typeof EventEventIdIndexRoute
@@ -338,6 +427,7 @@ const EventEventIdRouteWithChildren = EventEventIdRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HabitsRoute: HabitsRouteWithChildren,
+  NotesRoute: NotesRouteWithChildren,
   PlanRoute: PlanRoute,
   ShutdownRoute: ShutdownRoute,
   TasksRoute: TasksRoute,

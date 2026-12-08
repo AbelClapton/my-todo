@@ -6,11 +6,13 @@ import {
   openDeferSheet,
   openHabits,
   openMonth,
+  openNotes,
   openTasks,
   openWeek,
   openYear,
   rowFor,
   seed,
+  writeNote,
 } from './support';
 
 /**
@@ -131,4 +133,27 @@ test('the habit detail screen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Meditate' })).toBeVisible();
   await settle(page);
   await expect(page).toHaveScreenshot('habit-detail.png');
+});
+
+test('the Notes screen, Recent', async ({ page }) => {
+  await openNotes(page);
+  await writeNote(page, '## Measurements\n\nWidth is **92cm** at the turn.');
+  await settle(page);
+  await expect(page).toHaveScreenshot('notes-recent.png');
+});
+
+test('the Notes screen, Daily', async ({ page }) => {
+  await openNotes(page);
+  await page.getByRole('button', { name: 'Daily' }).click();
+  await settle(page);
+  await expect(page).toHaveScreenshot('notes-daily.png');
+});
+
+test('the note editor', async ({ page }) => {
+  await openNotes(page);
+  await writeNote(page, 'Felt sharp this morning.');
+  await page.getByRole('link', { name: /Felt sharp this morning/ }).click();
+  await expect(page.getByRole('textbox', { name: 'Body' })).toBeVisible();
+  await settle(page);
+  await expect(page).toHaveScreenshot('note-editor.png');
 });
