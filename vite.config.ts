@@ -25,7 +25,35 @@ export default defineConfig(({ mode }) => ({
     tanstackStart(),
     react(),
     ...(mode === 'deploy'
-      ? [nitroV2Plugin({ preset: 'vercel', compatibilityDate: '2026-10-30' })]
+      ? [
+          nitroV2Plugin({
+            preset: 'vercel',
+            compatibilityDate: '2026-10-30',
+            /**
+             * PWA files need the headers `vercel.json` names, but a prebuilt
+             * deploy uploads the build output's own config. Putting them in
+             * Nitro's route rules makes them part of that config, so they
+             * survive `vercel deploy --prebuilt` (ADR 0045).
+             */
+            routeRules: {
+              '/sw.js': {
+                headers: {
+                  'cache-control': 'public, max-age=0, must-revalidate',
+                  'service-worker-allowed': '/',
+                },
+              },
+              '/manifest.webmanifest': {
+                headers: {
+                  'content-type': 'application/manifest+json',
+                  'cache-control': 'public, max-age=0, must-revalidate',
+                },
+              },
+              '/icons/**': {
+                headers: { 'cache-control': 'public, max-age=31536000, immutable' },
+              },
+            },
+          }),
+        ]
       : []),
   ],
   resolve: {

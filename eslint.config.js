@@ -28,6 +28,13 @@ export default tseslint.config(
       '.output/**',
       // The design labs are disposable evaluation artifacts, not the app.
       'design/**',
+      // Static PWA assets. The worker is a plain script served as-is; the app's
+      // lint rules (tokens, no classes) do not apply to a file the bundler never
+      // imports.
+      'public/**',
+      // Local scratch: screenshots and one-off scripts, never committed.
+      'tmp-*.mjs',
+      'tmp-shots/**',
       'docs/**',
     ],
   },

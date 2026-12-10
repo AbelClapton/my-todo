@@ -15,6 +15,7 @@ import { useLog } from '@/ui/data/use-log';
 import { ModeNav } from '@/ui/modes/mode-nav';
 import { TRANSITION_DEFAULT } from '@/ui/motion';
 import { hasSeenOnboarding } from '@/ui/onboarding/seen';
+import { registerServiceWorker } from '@/ui/pwa';
 import { THEME_STYLE_ID, tokenStyleSheet } from '@/ui/theme';
 import { ThemeProvider } from '@/ui/theme-provider';
 
@@ -27,6 +28,22 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1, viewport-fit=cover',
       },
       { title: 'Small Wins' },
+      /**
+       * One bar colour, matching the manifest. Two `theme-color` metas (one per
+       * scheme) would be the richer answer, but the head de-duplicates metas on
+       * `name` and keeps only the last, so a media-paired pair collapses to one
+       * anyway. Teal is the accent and reads in both modes (ADR 0045).
+       */
+      { name: 'theme-color', content: '#0F766E' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'Small Wins' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
+    ],
+    links: [
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'icon', type: 'image/svg+xml', href: '/icons/favicon.svg' },
+      { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
     ],
   }),
   component: RootComponent,

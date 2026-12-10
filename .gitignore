@@ -20,3 +20,6 @@ test-results/
 .output/
 .vercel
 .env*
+# Local scratch: screenshots and one-off scripts, never part of the app.
+tmp-*.mjs
+tmp-shots/
