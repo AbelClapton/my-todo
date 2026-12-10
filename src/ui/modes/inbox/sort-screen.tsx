@@ -1,13 +1,20 @@
 import { Link } from '@tanstack/react-router';
+import { Archive, CalendarDays, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { EmptyState } from '@/ui/components/empty-state';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
 import { SwipeSurface } from '@/ui/components/swipe-surface';
 import { AttachSheet } from '@/ui/components/attach-sheet';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { Button } from '@/ui/components/ui/button';
+import { Card } from '@/ui/components/ui/card';
 import { useInbox } from '@/ui/data/use-inbox';
 import { useToday } from '@/ui/data/use-today';
 import { useTaskWrites } from '@/ui/modes/tasks/use-task-writes';
+import { iconSize } from '@/ui/tokens';
 import { BUILT_IN_AREA_IDS } from '@/domain/layers/area';
 
 /**
@@ -137,29 +144,32 @@ export function InboxSortScreen() {
   const dismissToast = useCallback(() => setToast(null), []);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-6 px-space-5 py-space-8">
-      <header className="flex items-center justify-between gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Sort the inbox</h1>
-        <Link
-          to="/inbox"
-          className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-        >
-          Done
-        </Link>
-      </header>
+    <Screen width="narrow">
+      <ModeHeader
+        title="Sort the inbox"
+        trailing={
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/inbox">Done</Link>
+          </Button>
+        }
+      />
 
       {task === undefined ? (
-        <section className="flex flex-col items-start gap-space-2">
-          <h2 className="text-type-title-3 text-text-primary">The inbox is sorted.</h2>
-          <p className="text-type-body text-text-secondary">
-            Every capture has a day, a someday, or a way out.
-          </p>
-        </section>
+        <EmptyState
+          headline="The inbox is sorted."
+          detail="Every capture has a day, a someday, or a way out."
+        />
       ) : (
         <>
-          <p className="text-type-footnote tabular-nums text-text-secondary">
-            {inbox.tasks.length} left
-          </p>
+          <SectionHeader
+            index="01"
+            title="Next capture"
+            aside={
+              <span className="text-type-footnote tabular-nums text-text-secondary">
+                {inbox.tasks.length} left
+              </span>
+            }
+          />
 
           <SwipeSurface
             variant="card"
@@ -169,24 +179,47 @@ export function InboxSortScreen() {
             onSwipeUp={() => setAttaching(true)}
             onSwipeDown={() => void act('remove')}
           >
-            <section
-              aria-label="Next capture"
-              className="flex min-h-row-rich items-center rounded-lg border border-border-subtle bg-surface-1 p-space-5"
-            >
-              <p className="min-w-0 flex-1 text-type-title-3 text-text-primary">{task.title}</p>
+            <section aria-label="Next capture" className="flex flex-col">
+              <Card className="flex min-h-row-rich items-center p-space-5">
+                <p className="min-w-0 flex-1 text-type-title-3 text-text-primary">{task.title}</p>
+              </Card>
             </section>
           </SwipeSurface>
 
-          <div className="flex flex-col">
-            <RitualButton onClick={() => void act('today')} disabled={!canWrite}>
+          <div className="flex flex-col gap-space-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="justify-start"
+              onClick={() => void act('today')}
+              disabled={!canWrite}
+            >
+              <CalendarDays size={iconSize['icon-sm']} aria-hidden />
               Today
-            </RitualButton>
-            <RitualButton onClick={() => void act('someday')} disabled={!canWrite}>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="justify-start"
+              onClick={() => void act('someday')}
+              disabled={!canWrite}
+            >
+              <Archive size={iconSize['icon-sm']} aria-hidden />
               Someday
-            </RitualButton>
-            <RitualButton onClick={() => void act('remove')} disabled={!canWrite}>
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="justify-start text-danger-text"
+              onClick={() => void act('remove')}
+              disabled={!canWrite}
+            >
+              <Trash2 size={iconSize['icon-sm']} aria-hidden />
               Remove
-            </RitualButton>
+            </Button>
           </div>
         </>
       )}
@@ -217,27 +250,6 @@ export function InboxSortScreen() {
           }}
         />
       )}
-    </main>
-  );
-}
-
-function RitualButton({
-  children,
-  onClick,
-  disabled,
-}: {
-  readonly children: string;
-  readonly onClick: () => void;
-  readonly disabled: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex min-h-control-lg items-center rounded-md px-space-3 text-left text-type-body text-text-primary disabled:text-text-disabled ${FOCUS_RING}`}
-    >
-      {children}
-    </button>
+    </Screen>
   );
 }

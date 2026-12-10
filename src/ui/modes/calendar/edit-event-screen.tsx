@@ -29,7 +29,7 @@ export function EditEventScreen({ eventId }: { readonly eventId: string }) {
 
   if (event.source !== 'in_app') {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-space-7 px-space-5 py-space-8">
         <h1 className="text-type-title-1 text-text-primary">{event.title}</h1>
         <p className="text-type-body text-text-secondary">
           This event is mirrored from your calendar. Edits are made at the source.
@@ -65,6 +65,9 @@ export function EditEventScreen({ eventId }: { readonly eventId: string }) {
       submitLabel="Save"
       initial={{ title: event.title, when: localMoment(event.start) }}
       busy={status !== 'ready' || saving}
+      onBack={() => {
+        void navigate({ to: '/event/$eventId', params: { eventId: event.id } });
+      }}
       onSubmit={submit}
     />
   );

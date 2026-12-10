@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
@@ -6,6 +6,10 @@ import { addDays } from '@/domain/day';
 import type { DateString } from '@/domain/ids';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { iconSize } from '@/ui/tokens';
 
@@ -69,41 +73,55 @@ export function WeekScreen({ date }: { readonly date?: DateString }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <header className="flex flex-col gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Calendar</h1>
-        <div className="flex items-center justify-between gap-space-3">
-          <button
-            type="button"
-            aria-label="Previous week"
-            onClick={() => openDay(addDays(week.start, -7))}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronLeft size={ICON_SIZE} aria-hidden />
-          </button>
-          <p className="text-type-subhead text-text-primary">{week.label}</p>
-          <button
-            type="button"
-            aria-label="Next week"
-            onClick={() => openDay(addDays(week.start, 7))}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronRight size={ICON_SIZE} aria-hidden />
-          </button>
-        </div>
-      </header>
+    <Screen width="wide">
+      <ModeHeader
+        title="Calendar"
+        trailing={
+          <>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/event/new" aria-label="New event">
+                +
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <div className="flex items-center justify-between gap-space-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Previous week"
+              onClick={() => openDay(addDays(week.start, -7))}
+            >
+              <ChevronLeft size={ICON_SIZE} aria-hidden />
+            </Button>
+            <p className="text-type-subhead tabular-nums text-text-primary">{week.label}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Next week"
+              onClick={() => openDay(addDays(week.start, 7))}
+            >
+              <ChevronRight size={ICON_SIZE} aria-hidden />
+            </Button>
+          </div>
+        }
+      />
 
       <section aria-label="Week" className="flex flex-col">
-        <div className="flex">
+        <div className="flex border-b border-border-default bg-surface-2">
           <div className="w-space-10 shrink-0" aria-hidden />
           <ul className="grid flex-1 grid-cols-7">
             {week.days.map((day) => (
-              <li key={day.date} className="flex flex-col items-center py-space-2">
+              <li key={day.date} className="flex flex-col items-center gap-space-1 py-space-2">
                 <span
                   className={
                     day.isToday
-                      ? 'text-type-caption text-accent-text'
-                      : 'text-type-caption text-text-secondary'
+                      ? 'font-mono text-type-caption uppercase tracking-widest text-accent-text'
+                      : 'font-mono text-type-caption uppercase tracking-widest text-text-secondary'
                   }
                 >
                   {day.weekday}
@@ -111,8 +129,8 @@ export function WeekScreen({ date }: { readonly date?: DateString }) {
                 <span
                   className={
                     day.isToday
-                      ? 'text-type-subhead text-accent-text'
-                      : 'text-type-subhead text-text-primary'
+                      ? 'flex h-control-xs w-control-xs items-center justify-center rounded-full bg-accent-default font-mono text-type-caption tabular-nums text-on-fill'
+                      : 'flex h-control-xs w-control-xs items-center justify-center font-mono text-type-caption tabular-nums text-text-primary'
                   }
                 >
                   {day.dateNumber}
@@ -237,7 +255,7 @@ export function WeekScreen({ date }: { readonly date?: DateString }) {
                           aria-hidden
                           className={
                             hasConflict(marks, index)
-                              ? 'absolute inset-x-space-1 rounded-sm border-l-2 border-accent-default bg-surface-2'
+                              ? 'absolute inset-x-space-1 rounded-sm border border-accent-default bg-surface-2'
                               : 'absolute inset-x-space-1 rounded-sm bg-surface-2'
                           }
                           style={{ top, height }}
@@ -281,7 +299,7 @@ export function WeekScreen({ date }: { readonly date?: DateString }) {
           Open day
         </button>
       </div>
-    </main>
+    </Screen>
   );
 }
 

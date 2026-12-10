@@ -1,9 +1,13 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { DateString } from '@/domain/ids';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { iconSize } from '@/ui/tokens';
 
@@ -53,29 +57,43 @@ export function YearScreen({ date }: { readonly date?: DateString }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-5 px-space-5 py-space-8">
-      <header className="flex flex-col gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Calendar</h1>
-        <div className="flex items-center justify-between gap-space-3">
-          <button
-            type="button"
-            aria-label="Previous year"
-            onClick={() => shiftYear(-1)}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronLeft size={ICON_SIZE} aria-hidden />
-          </button>
-          <p className="text-type-subhead text-text-primary">{year.year}</p>
-          <button
-            type="button"
-            aria-label="Next year"
-            onClick={() => shiftYear(1)}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronRight size={ICON_SIZE} aria-hidden />
-          </button>
-        </div>
-      </header>
+    <Screen width="wide" className="gap-space-5">
+      <ModeHeader
+        title="Calendar"
+        trailing={
+          <>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/event/new" aria-label="New event">
+                +
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <div className="flex items-center justify-between gap-space-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Previous year"
+              onClick={() => shiftYear(-1)}
+            >
+              <ChevronLeft size={ICON_SIZE} aria-hidden />
+            </Button>
+            <p className="text-type-subhead tabular-nums text-text-primary">{year.year}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Next year"
+              onClick={() => shiftYear(1)}
+            >
+              <ChevronRight size={ICON_SIZE} aria-hidden />
+            </Button>
+          </div>
+        }
+      />
 
       <section aria-label="Year" className="flex flex-col gap-space-1">
         {year.months.map((month) => (
@@ -135,6 +153,6 @@ export function YearScreen({ date }: { readonly date?: DateString }) {
           </div>
         ))}
       </section>
-    </main>
+    </Screen>
   );
 }

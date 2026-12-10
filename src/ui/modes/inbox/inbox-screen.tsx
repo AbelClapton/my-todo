@@ -1,14 +1,20 @@
 import { Link } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 
 import type { Note } from '@/domain/atoms/note';
 import type { Task } from '@/domain/atoms/task';
 
 import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
+import { EmptyState } from '@/ui/components/empty-state';
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { Button } from '@/ui/components/ui/button';
 import { useCaptureNote } from '@/ui/data/use-capture-note';
 import { useInbox } from '@/ui/data/use-inbox';
-import { rowHeight } from '@/ui/tokens';
+import { iconSize, rowHeight } from '@/ui/tokens';
 
 /**
  * The inbox (`06-flows/capture.md` §The inbox).
@@ -29,8 +35,17 @@ export function InboxScreen() {
   const empty = inbox.tasks.length === 0 && inbox.notes.length === 0;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-6 px-space-5 py-space-8">
-      <h1 className="text-type-title-1 text-text-primary">Inbox</h1>
+    <Screen width="wide">
+      <ModeHeader
+        title="Inbox"
+        leading={
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/tasks" aria-label="Back to tasks">
+              <ChevronLeft size={iconSize['icon-md']} aria-hidden />
+            </Link>
+          </Button>
+        }
+      />
 
       {capture.open ? (
         <CaptureField
@@ -46,22 +61,15 @@ export function InboxScreen() {
 
       <div className="flex flex-col gap-space-6" {...capture.pullProps}>
         {empty ? (
-          <section className="flex flex-col items-start gap-space-2">
-            <h2 className="text-type-title-3 text-text-primary">The inbox is empty.</h2>
-            {/* The one thing an empty state must not do here is read as a
-                prompt: leaving a capture in the inbox is a supported outcome
-                (`capture.md` §The outcome this list omits). */}
-            <p className="text-type-body text-text-secondary">
-              A capture waits here until it has a type, a date, or a note to attach to.
-            </p>
-          </section>
+          <EmptyState
+            headline="The inbox is empty."
+            detail="A capture waits here until it has a type, a date, or a note to attach to."
+          />
         ) : (
           <>
             {inbox.tasks.length === 0 ? null : (
-              <section aria-labelledby="inbox-tasks" className="flex flex-col gap-space-2">
-                <h2 id="inbox-tasks" className="text-type-title-3 text-text-primary">
-                  Tasks
-                </h2>
+              <section aria-label="Tasks" className="flex flex-col gap-space-2">
+                <SectionHeader title="Tasks" />
                 <ul className="flex flex-col">
                   {inbox.tasks.map((task) => (
                     <TaskCaptureRow key={task.id} task={task} />
@@ -71,10 +79,8 @@ export function InboxScreen() {
             )}
 
             {inbox.notes.length === 0 ? null : (
-              <section aria-labelledby="inbox-notes" className="flex flex-col gap-space-2">
-                <h2 id="inbox-notes" className="text-type-title-3 text-text-primary">
-                  Notes
-                </h2>
+              <section aria-label="Notes" className="flex flex-col gap-space-2">
+                <SectionHeader title="Notes" />
                 <ul className="flex flex-col">
                   {inbox.notes.map((note) => (
                     <NoteCaptureRow key={note.id} note={note} />
@@ -93,13 +99,16 @@ export function InboxScreen() {
           onDismiss={noteCapture.dismissCaptured}
         />
       ) : null}
-    </main>
+    </Screen>
   );
 }
 
 function TaskCaptureRow({ task }: { readonly task: Task }) {
   return (
-    <li style={{ minHeight: rowHeight['row-default'] }} className="flex items-center">
+    <li
+      style={{ minHeight: rowHeight['row-default'] }}
+      className="flex items-center border-b border-border-subtle last:border-b-0"
+    >
       <Link
         to="/task/$taskId"
         params={{ taskId: task.id }}
@@ -113,7 +122,10 @@ function TaskCaptureRow({ task }: { readonly task: Task }) {
 
 function NoteCaptureRow({ note }: { readonly note: Note }) {
   return (
-    <li style={{ minHeight: rowHeight['row-default'] }} className="flex items-center">
+    <li
+      style={{ minHeight: rowHeight['row-default'] }}
+      className="flex items-center border-b border-border-subtle last:border-b-0"
+    >
       <Link
         to="/notes/$noteId"
         params={{ noteId: note.id }}

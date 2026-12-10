@@ -1,10 +1,14 @@
 import { Link } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 
-import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { formatDay } from '@/ui/format';
 import { NotesSection } from '@/ui/modes/notes/note-preview';
 import { useNotesFor } from '@/ui/modes/notes/use-notes';
+import { iconSize } from '@/ui/tokens';
 
 import { localClock, useEvent } from './use-event';
 
@@ -40,54 +44,51 @@ export function EventDetailScreen({ eventId }: { readonly eventId: string }) {
       : `${formatDay(event.day)} · ${localClock(event.start)}–${localClock(event.end)}`;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <div className="flex flex-col gap-space-2">
-        <h1 className="text-type-title-1 text-text-primary">{event.title}</h1>
-        <p className="text-type-body text-text-secondary">
-          {event.all_day ? `${formatDay(event.day)} · All day` : time}
+    <Screen>
+      <ModeHeader
+        title={event.title}
+        leading={
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/" search={{ view: 'day', date: event.day }} aria-label="Back to the day">
+              <ChevronLeft size={iconSize['icon-md']} aria-hidden />
+            </Link>
+          </Button>
+        }
+        {...(event.source === 'in_app'
+          ? {
+              trailing: (
+                <Button asChild variant="secondary" size="sm">
+                  <Link to="/event/$eventId/edit" params={{ eventId: event.id }}>
+                    Edit
+                  </Link>
+                </Button>
+              ),
+            }
+          : {})}
+      />
+
+      <p className="text-type-body text-text-secondary">
+        {event.all_day ? `${formatDay(event.day)} · All day` : time}
+      </p>
+      {event.source === 'in_app' ? null : (
+        <p className="text-type-footnote text-text-secondary">
+          Mirrored from your calendar. Edits are made at the source.
         </p>
-        {event.source === 'in_app' ? null : (
-          <p className="text-type-footnote text-text-secondary">
-            Mirrored from your calendar. Edits are made at the source.
-          </p>
-        )}
-      </div>
+      )}
 
       <NotesSection target={{ type: 'event', id: event.id }} notes={notes} />
-
-      <div className="flex flex-col gap-space-3">
-        {event.source === 'in_app' ? (
-          <Link
-            to="/event/$eventId/edit"
-            params={{ eventId: event.id }}
-            className={`flex min-h-control-lg items-center justify-center rounded-md border border-border-default px-space-4 text-type-subhead text-text-primary ${FOCUS_RING}`}
-          >
-            Edit
-          </Link>
-        ) : null}
-        <Link
-          to="/"
-          search={{ view: 'day', date: event.day }}
-          className={`flex min-h-control-lg items-center justify-center rounded-md px-space-4 text-type-subhead text-text-secondary ${FOCUS_RING}`}
-        >
-          Back to the day
-        </Link>
-      </div>
-    </main>
+    </Screen>
   );
 }
 
 export function MissingEvent() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
+    <Screen>
       <h1 className="text-type-title-1 text-text-primary">Event not found</h1>
       <p className="text-type-body text-text-secondary">This event is not in the log.</p>
-      <Link
-        to="/"
-        className={`self-start rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-      >
-        Back to the Calendar
-      </Link>
-    </main>
+      <Button asChild variant="link" size="sm" className="self-start">
+        <Link to="/">Back to the Calendar</Link>
+      </Button>
+    </Screen>
   );
 }

@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, MoreHorizontal } from 'lucide-react';
 import { ulid } from 'ulid';
 
 import type { AttachmentTarget } from '@/domain/events/note';
 
-import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { Screen } from '@/ui/components/screen';
 import { Sheet } from '@/ui/components/sheet';
 import { Toast, TOAST_HOLDS } from '@/ui/components/toast';
+import { Button } from '@/ui/components/ui/button';
+import { Input } from '@/ui/components/ui/input';
+import { Textarea } from '@/ui/components/ui/textarea';
 import { useLog } from '@/ui/data/use-log';
+import { iconSize } from '@/ui/tokens';
 
 import { AttachmentPicker } from './attachment-picker';
 import { useAttachmentLabel, useNote, useToday } from './use-notes';
@@ -282,26 +287,24 @@ export function NoteEditorScreen({ noteId, defaultTarget, onDone }: NoteEditorSc
   const canUndo = createdId !== null && initial.current !== undefined;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-4 px-space-5 py-space-8">
+    <Screen className="gap-space-4">
       <header className="flex items-center justify-between gap-space-3">
-        <button
-          type="button"
-          onClick={() => void close()}
-          className={`min-h-touch-min rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={() => void close()}>
+          <ChevronLeft size={iconSize['icon-sm']} aria-hidden />
           Notes
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           aria-label="Note actions"
           onClick={() => setMenuOpen(true)}
-          className={`min-h-touch-min min-w-touch-min rounded-md text-type-title-3 text-text-secondary ${FOCUS_RING}`}
         >
-          …
-        </button>
+          <MoreHorizontal size={iconSize['icon-md']} aria-hidden />
+        </Button>
       </header>
 
-      <input
+      <Input
         aria-label="Title"
         placeholder="Title"
         value={title}
@@ -311,18 +314,20 @@ export function NoteEditorScreen({ noteId, defaultTarget, onDone }: NoteEditorSc
           titleRef.current = event.target.value;
         }}
         onBlur={() => void flush()}
-        className={`h-control-lg rounded-md bg-bg-base text-type-title-2 text-text-primary placeholder:text-text-muted ${FOCUS_RING}`}
+        className="h-control-lg border-transparent bg-transparent px-space-0 text-type-title-2"
       />
 
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="sm"
         onClick={() => setPickerOpen(true)}
-        className={`min-h-touch-min self-start rounded-md text-type-footnote text-accent-text ${FOCUS_RING}`}
+        className="self-start rounded-full"
       >
         → {label(target)}
-      </button>
+      </Button>
 
-      <textarea
+      <Textarea
         aria-label="Body"
         placeholder="Write anything…"
         value={body}
@@ -332,7 +337,7 @@ export function NoteEditorScreen({ noteId, defaultTarget, onDone }: NoteEditorSc
           bodyRef.current = event.target.value;
         }}
         onBlur={() => void flush()}
-        className={`min-h-row-hero flex-1 resize-none rounded-md bg-bg-base text-type-body text-text-primary placeholder:text-text-muted ${FOCUS_RING}`}
+        className="min-h-row-hero flex-1 max-w-prose border-transparent bg-transparent px-space-0"
       />
 
       <p className="text-type-caption text-text-secondary">Saved as you write.</p>
@@ -344,24 +349,26 @@ export function NoteEditorScreen({ noteId, defaultTarget, onDone }: NoteEditorSc
         {...(createdId === null ? { description: 'Nothing written yet.' } : {})}
       >
         <div className="flex flex-col px-space-3 pb-space-4 pt-space-3">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             disabled={!canUndo}
             onClick={() => void undo()}
-            className={`flex min-h-control-md items-center rounded-md px-space-3 text-left text-type-body text-text-primary disabled:text-text-disabled ${FOCUS_RING}`}
+            className="justify-start"
           >
             Undo edits
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => {
               setMenuOpen(false);
               setPickerOpen(true);
             }}
-            className={`flex min-h-control-md items-center rounded-md px-space-3 text-left text-type-body text-text-primary ${FOCUS_RING}`}
+            className="justify-start"
           >
             Move to…
-          </button>
+          </Button>
         </div>
       </Sheet>
 
@@ -381,6 +388,6 @@ export function NoteEditorScreen({ noteId, defaultTarget, onDone }: NoteEditorSc
           onAction={() => void undoMove()}
         />
       )}
-    </main>
+    </Screen>
   );
 }

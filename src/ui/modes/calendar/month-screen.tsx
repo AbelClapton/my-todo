@@ -1,9 +1,13 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { DateString } from '@/domain/ids';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { iconSize } from '@/ui/tokens';
 
@@ -51,39 +55,53 @@ export function MonthScreen({ date }: { readonly date?: DateString }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-5 px-space-5 py-space-8">
-      <header className="flex flex-col gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Calendar</h1>
-        <div className="flex items-center justify-between gap-space-3">
-          <button
-            type="button"
-            aria-label="Previous month"
-            onClick={() => shiftMonth(-1)}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronLeft size={ICON_SIZE} aria-hidden />
-          </button>
-          <p className="text-type-subhead text-text-primary">{month.label}</p>
-          <button
-            type="button"
-            aria-label="Next month"
-            onClick={() => shiftMonth(1)}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronRight size={ICON_SIZE} aria-hidden />
-          </button>
-        </div>
-      </header>
+    <Screen width="wide" className="gap-space-5">
+      <ModeHeader
+        title="Calendar"
+        trailing={
+          <>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/event/new" aria-label="New event">
+                +
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <div className="flex items-center justify-between gap-space-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Previous month"
+              onClick={() => shiftMonth(-1)}
+            >
+              <ChevronLeft size={ICON_SIZE} aria-hidden />
+            </Button>
+            <p className="text-type-subhead tabular-nums text-text-primary">{month.label}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Next month"
+              onClick={() => shiftMonth(1)}
+            >
+              <ChevronRight size={ICON_SIZE} aria-hidden />
+            </Button>
+          </div>
+        }
+      />
 
-      <section aria-label="Month">
+      <section aria-label="Month" className="overflow-hidden rounded-lg border border-border-default">
         <ul
-          className="grid"
+          className="grid border-b border-border-default bg-surface-2"
           style={{ gridTemplateColumns: `repeat(${MONTH_COLUMNS}, minmax(0, 1fr))` }}
         >
           {WEEKDAY_INITIALS.map((weekday) => (
             <li
               key={weekday}
-              className="pb-space-1 text-center text-type-caption text-text-secondary"
+              className="py-space-2 text-center font-mono text-type-caption tracking-widest text-text-secondary"
             >
               {weekday}
             </li>
@@ -91,7 +109,7 @@ export function MonthScreen({ date }: { readonly date?: DateString }) {
         </ul>
 
         <ul
-          className="grid border-l border-t border-border-subtle"
+          className="grid border-l border-border-subtle"
           style={{ gridTemplateColumns: `repeat(${MONTH_COLUMNS}, minmax(0, 1fr))` }}
         >
           {month.cells.map((cell) => (
@@ -100,13 +118,14 @@ export function MonthScreen({ date }: { readonly date?: DateString }) {
                 type="button"
                 onClick={() => openDay(cell.date)}
                 aria-label={`Open ${cell.date}`}
-                className="flex h-month-cell w-full flex-col items-start gap-space-1 p-space-1 text-left"
+                aria-current={cell.isToday ? 'date' : undefined}
+                className={`flex h-month-cell w-full flex-col items-start gap-space-2 p-space-2 text-left transition-colors hover:bg-surface-1 ${FOCUS_RING}`}
               >
                 <span
                   className={[
-                    'text-type-caption',
+                    'flex h-control-xs w-control-xs items-center justify-center rounded-full font-mono text-type-caption tabular-nums',
                     cell.isToday
-                      ? 'text-accent-text'
+                      ? 'bg-accent-default text-on-fill'
                       : cell.inMonth
                         ? 'text-text-primary'
                         : 'text-text-secondary',
@@ -128,6 +147,6 @@ export function MonthScreen({ date }: { readonly date?: DateString }) {
           ))}
         </ul>
       </section>
-    </main>
+    </Screen>
   );
 }

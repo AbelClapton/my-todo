@@ -7,7 +7,13 @@ import type { TaskListRow, TaskScope } from '@/projections/task-list';
 
 import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
 import { AttachSheet } from '@/ui/components/attach-sheet';
-import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { EmptyState } from '@/ui/components/empty-state';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
+import { Button } from '@/ui/components/ui/button';
+import { SegmentedControl } from '@/ui/components/ui/segmented-control';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
 import { usePrefersReducedMotion } from '@/ui/use-reduced-motion';
@@ -15,7 +21,7 @@ import { usePrefersReducedMotion } from '@/ui/use-reduced-motion';
 import { DeferSheet } from './defer-sheet';
 import { reschedulePayload } from './defer-options';
 import { formatDay } from '@/ui/format';
-import { EMPTY_STATES, type EmptyState } from './empty-states';
+import { EMPTY_STATES } from './empty-states';
 import { COMPLETION_MS, TaskRow } from './task-row';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
 import { useTaskWrites } from './use-task-writes';
@@ -241,7 +247,8 @@ export function TasksMode() {
     [canWrite, linkPerson, reassignArea, unlinkPerson],
   );
 
-  const handleUndo = useCallback(async () => {    const undo = toast?.undo;
+  const handleUndo = useCallback(async () => {
+    const undo = toast?.undo;
     if (undo === undefined) {
       return;
     }
@@ -252,20 +259,28 @@ export function TasksMode() {
   }, [toast]);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-6 px-space-5 py-space-8">
-      <div className="flex items-center justify-between gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Tasks</h1>
-        {/* The inbox's one door before the command palette exists: `capture.md`
-            puts it "in the Tasks mode, as a filter". */}
-        <Link
-          to="/inbox"
-          className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-        >
-          Inbox
-        </Link>
-      </div>
-
-      <ScopeControl scope={scope} onChange={setScope} />
+    <Screen width="wide">
+      <ModeHeader
+        title="Tasks"
+        subtitle={formatDay(today)}
+        trailing={
+          <>
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/inbox">Inbox</Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <SegmentedControl
+            aria-label="Scope"
+            value={scope}
+            onValueChange={setScope}
+            semantics="radio"
+            options={SCOPES.map((option) => ({ value: option, label: SCOPE_LABELS[option] }))}
+          />
+        }
+      />
 
       <CaptureField
         label="Capture a task"
@@ -290,34 +305,60 @@ export function TasksMode() {
 
       <div className="flex flex-col gap-space-6" {...capture.pullProps}>
         {rows.length === 0 ? (
-          <EmptyStateBlock
-            state={EMPTY_STATES[scope]}
-            isToday={scope === 'today'}
-            onAction={capture.reveal}
-          />
+          <>
+            <EmptyState
+              headline={EMPTY_STATES[scope].headline}
+              detail={EMPTY_STATES[scope].detail}
+              {...(EMPTY_STATES[scope].action === 'capture'
+                ? {
+                    action: (
+                      <Button type="button" variant="primary" onClick={capture.reveal}>
+                        Capture something
+                      </Button>
+                    ),
+                  }
+                : {})}
+            />
+            {scope === 'today' ? (
+              <p className="text-type-footnote text-text-secondary">
+                Capture puts a task in Inbox, not on today.
+              </p>
+            ) : null}
+          </>
         ) : (
-          <ul className="flex flex-col">
-            {rows.map((row) => (
-              <TaskRow
-                key={row.task.id}
-                row={row}
-                areaName={areaName(row.task.area_id)}
-                completing={completing?.task.id === row.task.id}
-                onToggleDone={() => {
-                  void handleToggle(row);
-                }}
-                onDefer={() => {
-                  openDefer(row.task);
-                }}
-                onAttach={() => {
-                  setAttaching(row.task);
-                }}
-                onSomeday={() => {
-                  void handleSomeday(row.task);
-                }}
-              />
-            ))}
-          </ul>
+          <>
+            <SectionHeader
+              index={`0${SCOPES.indexOf(scope) + 1}`}
+              title={SCOPE_LABELS[scope]}
+              aside={
+                <span className="font-mono text-type-caption tabular-nums text-text-secondary">
+                  {rows.length} open
+                </span>
+              }
+            />
+            <ul className="flex flex-col">
+              {rows.map((row) => (
+                <TaskRow
+                  key={row.task.id}
+                  row={row}
+                  areaName={areaName(row.task.area_id)}
+                  completing={completing?.task.id === row.task.id}
+                  onToggleDone={() => {
+                    void handleToggle(row);
+                  }}
+                  onDefer={() => {
+                    openDefer(row.task);
+                  }}
+                  onAttach={() => {
+                    setAttaching(row.task);
+                  }}
+                  onSomeday={() => {
+                    void handleSomeday(row.task);
+                  }}
+                />
+              ))}
+            </ul>
+          </>
         )}
       </div>
 
@@ -370,95 +411,6 @@ export function TasksMode() {
               })}
         />
       )}
-    </main>
-  );
-}
-
-/**
- * A segmented control at `control-sm` (`03-experience/components.md`).
- *
- * The **visual** pill is `control-sm` (32px) and the **hit area** is
- * `touch-min` (44px), which is how the token doc says a control smaller than the
- * minimum is handled: "padding or a transparent hit area fills the difference".
- * Both live here as two elements because one element cannot be two heights.
- */
-function ScopeControl({
-  scope,
-  onChange,
-}: {
-  readonly scope: TaskScope;
-  readonly onChange: (next: TaskScope) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label="Scope" className="flex items-center gap-space-2">
-      {SCOPES.map((option) => {
-        const isSelected = option === scope;
-        return (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            onClick={() => onChange(option)}
-            className={`flex min-h-touch-min min-w-touch-min flex-1 items-center justify-center rounded-sm border border-transparent px-space-2 ${FOCUS_RING}`}
-          >
-            <span
-              className={
-                isSelected
-                  ? 'flex h-control-sm w-full items-center justify-center rounded-sm bg-surface-3 text-type-subhead text-text-primary'
-                  : 'flex h-control-sm w-full items-center justify-center rounded-sm text-type-subhead text-text-secondary'
-              }
-            >
-              {SCOPE_LABELS[option]}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * The form is `03-experience/states.md`'s: a `type-display` headline, one line in
- * `text-secondary`, one action, `space-10` padding, static, and no glyph.
- *
- * The action **repairs the cause of the emptiness**, which is why the Someday
- * pile renders none: an empty parking lot is an answer, not a dead end, so there
- * is nothing to repair and offering *Capture something* there would be the one
- * thing that scope must never do.
- */
-function EmptyStateBlock({
-  state,
-  isToday,
-  onAction,
-}: {
-  readonly state: EmptyState;
-  readonly isToday: boolean;
-  readonly onAction: () => void;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-space-4 p-space-10 text-center">
-      <p className="text-type-display text-text-primary">{state.headline}</p>
-      <p className="max-w-prose text-type-body text-text-secondary">{state.detail}</p>
-      {isToday ? (
-        // Today's detail line is deliberate: capture puts a task in Inbox, not
-        // on today, so the line says what actually puts one here. It is
-        // `text-secondary` because it is text a user reads — `text-muted` is the
-        // placeholder-and-disabled token, and only those may sit under 4.5:1
-        // (`03-experience/design-tokens.md` §Colour).
-        <p className="text-type-footnote text-text-secondary">
-          Capture puts a task in Inbox, not on today.
-        </p>
-      ) : null}
-      {state.action === 'capture' ? (
-        <button
-          type="button"
-          onClick={onAction}
-          className={`h-control-md rounded-md border border-transparent bg-accent-default px-space-5 text-type-subhead text-on-fill ${FOCUS_RING}`}
-        >
-          Capture something
-        </button>
-      ) : null}
-    </div>
+    </Screen>
   );
 }

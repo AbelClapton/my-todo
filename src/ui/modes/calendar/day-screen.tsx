@@ -11,7 +11,12 @@ import type { DateString } from '@/domain/ids';
 import type { DayView } from '@/projections/day-view';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { Button } from '@/ui/components/ui/button';
 import { useInbox } from '@/ui/data/use-inbox';
 import { useNudgeBudget } from '@/ui/data/use-nudge-budget';
 import { haptic } from '@/ui/haptics';
@@ -19,6 +24,7 @@ import { iconSize } from '@/ui/tokens';
 
 import { formatDay } from '@/ui/format';
 import { DailyObligationsCard } from '@/ui/modes/habits/obligations-card';
+import { HabitStepper } from '@/ui/modes/habits/habit-stepper';
 import { inboxRitualDue } from '@/ui/modes/inbox/inbox-ritual';
 
 import { clearPendingUndo, usePendingUndo } from './ritual-undo';
@@ -64,7 +70,11 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
   const inboxCount = useInboxInvitation(inbox.tasks.length, invitation === null);
   const { view } = day;
 
-  useDayOpen(view, { isToday: day.isToday, tzOffsetMinutes: day.tzOffsetMinutes });
+  useDayOpen(view, {
+    isToday: day.isToday,
+    tzOffsetMinutes: day.tzOffsetMinutes,
+    notes: day.notes,
+  });
   useCalendarZoom('day', day.date);
 
   const band: readonly {
@@ -127,53 +137,58 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
   const clusters = layoutAxis(axisItems);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <header className="flex flex-col gap-space-3">
-        <h1 className="text-type-title-1 text-text-primary">Calendar</h1>
-        <div className="flex items-center justify-between gap-space-3">
-          <button
-            type="button"
-            aria-label="Previous day"
-            onClick={day.goToPreviousDay}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronLeft size={MARK_SIZE} aria-hidden />
-          </button>
-          <p className="text-type-subhead text-text-primary">
-            {formatDay(day.date)}
-            <span className="text-type-footnote text-text-secondary">
-              {' '}
-              · week {isoWeekNumber(day.date)}
-            </span>
-          </p>
-          <button
-            type="button"
-            aria-label="Next day"
-            onClick={day.goToNextDay}
-            className={`flex min-h-touch-min min-w-touch-min items-center justify-center rounded-md text-text-secondary ${FOCUS_RING}`}
-          >
-            <ChevronRight size={MARK_SIZE} aria-hidden />
-          </button>
-        </div>
-        {day.isToday ? null : (
-          <button
-            type="button"
-            onClick={day.goToToday}
-            className={`self-center rounded-md px-space-4 py-space-2 text-type-footnote text-accent-text ${FOCUS_RING}`}
-          >
-            Today
-          </button>
-        )}
-        {/* The `+` is present in every Calendar view, because the Calendar creates
-            something (`03-experience/app-shell.md` §The header). */}
-        <Link
-          to="/event/new"
-          aria-label="New event"
-          className={`flex min-h-touch-min items-center justify-center self-end rounded-md border border-border-default px-space-4 text-type-subhead text-text-primary ${FOCUS_RING}`}
-        >
-          +
-        </Link>
-      </header>
+    <Screen width="wide">
+      <ModeHeader
+        title="Calendar"
+        trailing={
+          <>
+            {/* The `+` is present in every Calendar view, because the Calendar
+                creates something (`03-experience/app-shell.md` §The header). */}
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/event/new" aria-label="New event">
+                +
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <div className="flex items-center justify-between gap-space-3">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Previous day"
+              onClick={day.goToPreviousDay}
+            >
+              <ChevronLeft size={iconSize['icon-md']} aria-hidden />
+            </Button>
+            <div className="flex items-baseline gap-space-2">
+              <p className="text-type-subhead tabular-nums text-text-primary">
+                {formatDay(day.date)}
+                <span className="text-type-footnote text-text-secondary">
+                  {' '}
+                  · week {isoWeekNumber(day.date)}
+                </span>
+              </p>
+              {day.isToday ? null : (
+                <Button type="button" variant="link" size="sm" onClick={day.goToToday}>
+                  Today
+                </Button>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Next day"
+              onClick={day.goToNextDay}
+            >
+              <ChevronRight size={iconSize['icon-md']} aria-hidden />
+            </Button>
+          </div>
+        }
+      />
 
       {/* The two rituals surface once a day, subject to the attention budget
           (`06-flows/morning-plan.md`, `06-flows/shutdown.md`). The budget and the
@@ -190,10 +205,30 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
       {day.isToday ? <DailyObligationsCard /> : null}
 
       {/* The now line: chrome, and it does not scroll (`06-flows/doing-the-day.md`). */}
-      <p className="flex items-baseline gap-space-2 text-type-body text-text-secondary">
-        <span className="text-type-footnote text-text-secondary">NOW:</span>
-        <span className="text-text-primary">{day.nowLine.label}</span>
-      </p>
+      <div className="flex flex-col gap-space-2">
+        <SectionHeader title="Now" />
+        {day.nowLine.kind === 'empty' ? (
+          // The doc gives the bare day one action, carried by this line
+          // (`05-modules/calendar.md` §Empty timeline): "Nothing scheduled —
+          // [Capture]". The bracket is drawn as the control it stands for.
+          <p className="flex flex-wrap items-baseline gap-space-2 text-type-body">
+            <span className="text-text-primary">Nothing scheduled</span>
+            <span aria-hidden className="text-text-secondary">
+              —
+            </span>
+            <Link
+              to="/tasks"
+              className={`rounded-md text-type-subhead text-accent-text underline decoration-accent-text underline-offset-4 ${FOCUS_RING}`}
+            >
+              Capture
+            </Link>
+          </p>
+        ) : (
+          <p className="text-type-body text-text-primary">{day.nowLine.label}</p>
+        )}
+      </div>
+
+      <SectionHeader title="Schedule" />
 
       {band.length === 0 ? null : (
         <section aria-label="All day" className="flex flex-col gap-space-1">
@@ -226,7 +261,9 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
       {clusters.length === 0 ? (
         // One muted line in place, and no action: the action belongs to the now
         // line (`05-modules/calendar.md` §Empty, waiting, error).
-        <p className="text-type-body text-text-secondary">Nothing scheduled.</p>
+        <div className="flex min-h-row-hero items-center rounded-lg border border-dashed border-border-default px-space-4">
+          <p className="text-type-body text-text-secondary">Nothing scheduled.</p>
+        </div>
       ) : (
         <Timeline
           boundaryHour={view.boundary_hour}
@@ -246,44 +283,69 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
 
       {view.habits_due.length === 0 ? null : (
         <section aria-label="Habits due" className="flex flex-col">
-          <h2 className="pb-space-2 text-type-title-3 text-text-primary">Habits due</h2>
+          <SectionHeader title="Habits due" />
           {view.habits_due.map((habit) => {
             const isDone = habit.outcome === 'done_full' || habit.outcome === 'done_minimum';
+            const target = habit.target;
             return (
               <div key={habit.id} className="flex min-h-row-default items-center gap-space-3">
-                <button
-                  type="button"
-                  aria-pressed={isDone}
-                  aria-label={isDone ? `Uncheck ${habit.name}` : `Check ${habit.name}`}
-                  disabled={!writes.canWrite}
-                  onClick={() => {
-                    if (!writes.canWrite) {
-                      return;
-                    }
-                    if (isDone) {
-                      void writes.uncheckHabit(habit.id, day.date);
-                      return;
-                    }
-                    haptic('completion');
-                    void writes.checkHabit(habit.id, day.date);
-                  }}
-                  className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
-                >
-                  <span
-                    aria-hidden
-                    className={
-                      isDone
-                        ? 'flex h-control-xs w-control-xs items-center justify-center rounded-sm border border-accent-default bg-accent-default text-on-fill'
-                        : 'flex h-control-xs w-control-xs items-center justify-center rounded-sm border border-border-strong bg-surface-1'
-                    }
+                {target === undefined ? (
+                  <button
+                    type="button"
+                    aria-pressed={isDone}
+                    aria-label={isDone ? `Uncheck ${habit.name}` : `Check ${habit.name}`}
+                    disabled={!writes.canWrite}
+                    onClick={() => {
+                      if (!writes.canWrite) {
+                        return;
+                      }
+                      if (isDone) {
+                        void writes.uncheckHabit(habit.id, day.date);
+                        return;
+                      }
+                      haptic('completion');
+                      void writes.checkHabit(habit.id, day.date);
+                    }}
+                    className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
                   >
-                    {isDone ? <Check size={MARK_SIZE} /> : null}
-                  </span>
-                </button>
+                    <span
+                      aria-hidden
+                      className={
+                        isDone
+                          ? 'flex h-control-xs w-control-xs items-center justify-center rounded-sm border border-accent-default bg-accent-default text-on-fill'
+                          : 'flex h-control-xs w-control-xs items-center justify-center rounded-sm border border-border-strong bg-surface-1'
+                      }
+                    >
+                      {isDone ? <Check size={MARK_SIZE} /> : null}
+                    </span>
+                  </button>
+                ) : (
+                  <HabitStepper
+                    name={habit.name}
+                    count={habit.count}
+                    target={target}
+                    disabled={!writes.canWrite}
+                    skipped={habit.outcome === 'skipped'}
+                    onAdd={() => {
+                      if (!writes.canWrite || habit.count >= target.count) {
+                        return;
+                      }
+                      haptic(habit.count + 1 === target.count ? 'completion' : 'mode-switch');
+                      void writes.logHabitRep(habit.id, day.date);
+                    }}
+                    onRemove={() => {
+                      if (!writes.canWrite || habit.count === 0) {
+                        return;
+                      }
+                      haptic('mode-switch');
+                      void writes.removeHabitRep(habit.id, day.date);
+                    }}
+                  />
+                )}
                 <span className="min-w-0 flex-1 text-type-body text-text-primary">
                   {habit.name}
                 </span>
-                {habit.minimum_viable === undefined ? null : (
+                {target !== undefined ? null : habit.minimum_viable === undefined ? null : (
                   <span className="text-type-footnote text-text-secondary">
                     {habit.minimum_viable}
                   </span>
@@ -297,7 +359,7 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
       {day.notes.length === 0 ? null : (
         <section aria-label="Day notes" className="flex flex-col gap-space-3">
           <div className="flex items-baseline justify-between gap-space-3">
-            <h2 className="text-type-title-3 text-text-primary">Notes</h2>
+            <SectionHeader title="Notes" />
             {/* Beyond the auto-created Daily Note, a Day may carry others
                 (`05-modules/notes.md` §The Daily Note). */}
             <Link
@@ -326,7 +388,7 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
 
       {view.top_three.length === 0 ? null : (
         <section aria-label="Top three" className="flex flex-col">
-          <h2 className="pb-space-2 text-type-title-3 text-text-primary">Top three</h2>
+          <SectionHeader title="Top three" />
           {view.top_three.map((task) => (
             <DayTaskRow
               key={task.id}
@@ -344,7 +406,7 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
 
       {view.tasks_completed.length === 0 ? null : (
         <section aria-label="Completed" className="flex flex-col">
-          <h2 className="pb-space-2 text-type-title-3 text-text-primary">Completed</h2>
+          <SectionHeader title="Completed" />
           {view.tasks_completed.map((task) => (
             <DayTaskRow key={task.id} task={task} isDone canWrite={false} onComplete={() => {}} />
           ))}
@@ -367,7 +429,7 @@ export function DayScreen({ initialDate }: { readonly initialDate?: DateString }
           }}
         />
       )}
-    </main>
+    </Screen>
   );
 }
 

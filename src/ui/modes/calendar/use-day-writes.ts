@@ -23,6 +23,8 @@ export type DayWrites = {
     version?: 'full' | 'minimum',
   ) => Promise<LogEntry>;
   readonly uncheckHabit: (habitId: string, day: DateString) => Promise<LogEntry>;
+  readonly logHabitRep: (habitId: string, day: DateString) => Promise<LogEntry>;
+  readonly removeHabitRep: (habitId: string, day: DateString) => Promise<LogEntry>;
   readonly completeTask: (taskId: string) => Promise<LogEntry>;
 };
 
@@ -53,6 +55,26 @@ export function useDayWrites(): DayWrites {
     [append],
   );
 
+  const logHabitRep = useCallback(
+    async (habitId: string, day: DateString): Promise<LogEntry> =>
+      append({
+        type: 'habit.rep_logged',
+        actor: { type: 'user' },
+        payload: { habit_id: habitId, day },
+      }),
+    [append],
+  );
+
+  const removeHabitRep = useCallback(
+    async (habitId: string, day: DateString): Promise<LogEntry> =>
+      append({
+        type: 'habit.rep_removed',
+        actor: { type: 'user' },
+        payload: { habit_id: habitId, day },
+      }),
+    [append],
+  );
+
   const completeTask = useCallback(
     async (taskId: string): Promise<LogEntry> =>
       append({
@@ -63,5 +85,12 @@ export function useDayWrites(): DayWrites {
     [append],
   );
 
-  return { canWrite: status === 'ready', checkHabit, uncheckHabit, completeTask };
+  return {
+    canWrite: status === 'ready',
+    checkHabit,
+    uncheckHabit,
+    logHabitRep,
+    removeHabitRep,
+    completeTask,
+  };
 }

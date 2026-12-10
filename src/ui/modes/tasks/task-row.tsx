@@ -161,13 +161,18 @@ export function TaskRow({
   };
 
   return (
-    <li ref={ref} style={style} className="relative" onKeyDown={handleKeyDown}>
+    <li
+      ref={ref}
+      style={style}
+      className="relative border-b border-border-subtle last:border-b-0"
+      onKeyDown={handleKeyDown}
+    >
       <SwipeSurface
         onSwipeRight={onToggleDone}
         onSwipeLeft={onDefer}
         disabled={completing}
       >
-        <div className="flex min-h-row-rich items-start gap-space-3 px-space-4">
+        <div className="flex min-h-row-rich items-start gap-space-3 px-space-4 transition-colors hover:bg-surface-1">
           {/*
             `touch-min` is a **hit area**, not a control height: the box is
             `control-xs` (24px) and the transparent padding around it fills the

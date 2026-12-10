@@ -262,7 +262,7 @@ decision, not a per-screen preference.
 | **Banner** | A full-width line in the shell's banner layer | System status. Four tenants, one at a time: status banners report (offline, local-only warning), repair banners name a failure and carry its action (stale calendar, server error). The layer and its order are `03-experience/app-shell.md` |
 | **Card** | Content in a stream that is not a screen | Nudges, summaries, previews |
 | **Chip** | A small label attached to a row or field | State belonging to one item |
-| **Toast** | Slides up from the bottom edge, `elevation-4` | An undo window, or a confirmation with no other home |
+| **Toast** | Slides up from the bottom edge, glass-edged on an opaque raised ground at `elevation-float` | An undo window, or a confirmation with no other home |
 
 Exactly one container renders differently by platform: the Tier 2
 contextual menu is a sheet on mobile and a popover on tablet and desktop
@@ -288,15 +288,23 @@ is never the only way to learn something.
 `07-infrastructure/stack.md` names shadcn/ui as the baseline. The
 division is: **shadcn supplies behaviour, this doc supplies identity.**
 
-    From shadcn    Button, Input, Dialog, Popover, Sheet, Tooltip,
-                   Tabs (as the segmented control), Checkbox, Select,
-                   DropdownMenu, Toast (as both toasts)
+    From shadcn    Button, Input, Textarea, Label, Card, Badge, Separator,
+                   Dialog, Popover, Sheet, Tooltip, DropdownMenu,
+                   RadioGroup (as the scope segmented control),
+                   Toast (as both toasts)
     Custom         every row, every card, every chip, the now line, the
                    timeline, the compliance chart, the capture field,
                    the metric input row, the mode rail/dock, the palette
 
 A custom component consumes a shadcn primitive where one fits. It does not
 reimplement focus handling, escape-key behaviour, or scroll locking.
+
+**Every shadcn primitive is re-skinned onto this doc's tokens.** shadcn's
+default palette, radii, and spacing never reach the DOM: the components live
+in `src/ui/components/ui/`, read the token scales, and use `cn()` only to
+resolve conflicts. `components.json` points the CLI at that directory and at
+`src/ui/lib/utils.ts`, so `shadcn add` keeps working without importing a
+second visual system.
 
 ### States
 

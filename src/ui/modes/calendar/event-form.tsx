@@ -1,10 +1,18 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { ArrowLeft } from 'lucide-react';
 
 import { addDays } from '@/domain/day';
 import type { DateString } from '@/domain/ids';
 
-import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { CHOICE_ROW, ChoiceMark } from '@/ui/components/choice-mark';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { Button } from '@/ui/components/ui/button';
+import { Input } from '@/ui/components/ui/input';
+import { Label } from '@/ui/components/ui/label';
 import { clockLabel, formatDay } from '@/ui/format';
+import { cn } from '@/ui/lib/utils';
+import { iconSize } from '@/ui/tokens';
 
 /**
  * The Event form, shared by New event and Edit event
@@ -70,9 +78,10 @@ type EventFormProps = {
   readonly initial?: { readonly title: string; readonly when: Moment };
   readonly busy: boolean;
   readonly onSubmit: (values: EventFormValues) => Promise<void>;
+  readonly onBack?: () => void;
 };
 
-export function EventForm({ heading, submitLabel, initial, busy, onSubmit }: EventFormProps) {
+export function EventForm({ heading, submitLabel, initial, busy, onSubmit, onBack }: EventFormProps) {
   const now = useMemo(() => new Date(), []);
   const moments = useMemo(() => momentsFrom(now), [now]);
 
@@ -104,78 +113,94 @@ export function EventForm({ heading, submitLabel, initial, busy, onSubmit }: Eve
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <h1 className="text-type-title-1 text-text-primary">{heading}</h1>
+    <Screen>
+      <ModeHeader
+        title={heading}
+        {...(onBack === undefined
+          ? {}
+          : {
+              leading: (
+                <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={onBack}>
+                  <ArrowLeft size={iconSize['icon-md']} aria-hidden />
+                </Button>
+              ),
+            })}
+      />
 
       <form onSubmit={submit} className="flex flex-col gap-space-7">
-        <label className="flex flex-col gap-space-2">
-          <span className="text-type-subhead text-text-secondary">Title</span>
-          <input
+        <div className="flex flex-col gap-space-2">
+          <Label htmlFor="event-title">Title</Label>
+          <Input
+            id="event-title"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             autoFocus
-            className={`h-control-lg rounded-md border border-border-default bg-bg-sunken px-space-5 text-type-body text-text-primary ${FOCUS_RING}`}
+            className="h-control-lg"
           />
-        </label>
+        </div>
 
-        <fieldset className="flex flex-col gap-space-1">
+        <fieldset className="flex flex-col gap-space-2">
           <legend className="pb-space-2 text-type-subhead text-text-secondary">When</legend>
-          {initial === undefined
-            ? moments.map((moment) => (
-                <button
-                  key={moment.key}
-                  type="button"
-                  onClick={() => setWhen(moment.key)}
-                  aria-pressed={when === moment.key}
-                  className={`flex min-h-control-md items-center justify-between gap-space-4 rounded-md px-space-2 text-left ${FOCUS_RING}`}
-                >
-                  <span className="text-type-body text-text-primary">{moment.label}</span>
-                  <span className="text-type-footnote tabular-nums text-text-secondary">
-                    {formatDay(moment.at.day)} · {moment.at.time}
-                  </span>
-                </button>
-              ))
-            : null}
-          <button
-            type="button"
-            onClick={() => setWhen('other')}
-            aria-pressed={when === 'other'}
-            className={`flex min-h-control-md items-center rounded-md px-space-2 text-left text-type-body text-text-primary ${FOCUS_RING}`}
-          >
-            Other…
-          </button>
+          <div className="flex flex-col overflow-hidden rounded-lg border border-border-default">
+            {initial === undefined
+              ? moments.map((moment) => (
+                  <Button
+                    key={moment.key}
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setWhen(moment.key)}
+                    aria-pressed={when === moment.key}
+                    className={cn(CHOICE_ROW, when === moment.key && 'bg-surface-2')}
+                  >
+                    <ChoiceMark selected={when === moment.key} />
+                    <span className="flex-1 text-left text-type-body text-text-primary">
+                      {moment.label}
+                    </span>
+                    <span className="text-type-footnote tabular-nums text-text-secondary">
+                      {formatDay(moment.at.day)} · {moment.at.time}
+                    </span>
+                  </Button>
+                ))
+              : null}
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setWhen('other')}
+              aria-pressed={when === 'other'}
+              className={cn(CHOICE_ROW, when === 'other' && 'bg-surface-2')}
+            >
+              <ChoiceMark selected={when === 'other'} />
+              <span className="flex-1 text-left text-type-body text-text-primary">Other…</span>
+            </Button>
+          </div>
           {when === 'other' ? (
-            <div className="flex gap-space-3 px-space-2 py-space-2">
-              <input
+            <div className="flex gap-space-3 pt-space-1">
+              <Input
                 type="date"
                 aria-label="Date"
                 value={other.day}
                 onChange={(event) =>
                   setOther((current) => ({ ...current, day: event.target.value }))
                 }
-                className={`h-control-lg flex-1 rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+                className="h-control-lg flex-1"
               />
-              <input
+              <Input
                 type="time"
                 aria-label="Time"
                 value={other.time}
                 onChange={(event) =>
                   setOther((current) => ({ ...current, time: event.target.value }))
                 }
-                className={`h-control-lg rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+                className="h-control-lg"
               />
             </div>
           ) : null}
         </fieldset>
 
-        <button
-          type="submit"
-          disabled={!canSave}
-          className={`h-control-lg rounded-md border border-transparent bg-accent-default text-type-subhead text-on-fill disabled:bg-surface-3 disabled:text-text-disabled ${FOCUS_RING}`}
-        >
+        <Button type="submit" variant="primary" size="lg" disabled={!canSave}>
           {submitLabel}
-        </button>
+        </Button>
       </form>
-    </main>
+    </Screen>
   );
 }

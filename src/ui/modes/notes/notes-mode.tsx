@@ -6,6 +6,14 @@ import type { AttachmentKind, NoteListRow, NoteScope } from '@/projections/note-
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
+import { EmptyState as EmptyStatePanel } from '@/ui/components/empty-state';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
+import { Button } from '@/ui/components/ui/button';
+import { Input } from '@/ui/components/ui/input';
+import { SegmentedControl } from '@/ui/components/ui/segmented-control';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
 import { useAreas } from '@/ui/data/use-areas';
 import { useCaptureNote } from '@/ui/data/use-capture-note';
@@ -50,6 +58,12 @@ const ATTACHMENTS: readonly { readonly kind?: AttachmentKind; readonly label: st
   { kind: 'person', label: 'Person' },
   { kind: 'protocol', label: 'Protocol' },
 ];
+
+const SCOPE_TITLES: Readonly<Record<NoteScope, string>> = {
+  recent: 'Recent',
+  all: 'All',
+  daily: 'Daily',
+};
 
 export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
   const [attachment, setAttachment] = useState<AttachmentKind | undefined>(undefined);
@@ -109,7 +123,8 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
     [append],
   );
 
-  const needle = query.trim().toLowerCase();  const shown = useMemo(
+  const needle = query.trim().toLowerCase();
+  const shown = useMemo(
     () =>
       needle === ''
         ? rows
@@ -125,52 +140,42 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
   );
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <header className="flex flex-col gap-space-3">
-        <div className="flex items-center justify-between gap-space-3">
-          <h1 className="text-type-title-1 text-text-primary">Notes</h1>
-          <Link
-            to="/notes/new"
-            aria-label="New note"
-            className={`flex min-h-touch-min items-center justify-center rounded-md border border-border-default px-space-4 text-type-subhead text-text-primary ${FOCUS_RING}`}
-          >
-            +
-          </Link>
-        </div>
-
-        <div role="group" aria-label="Scope" className="flex gap-space-1">
-          {(
-            [
-              { key: 'recent', label: 'Recent' },
-              { key: 'all', label: 'All' },
-              { key: 'daily', label: 'Daily' },
-            ] as const
-          ).map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={scope === option.key}
-              onClick={() => onScopeChange(option.key)}
-              className={`min-h-control-md flex-1 rounded-md border px-space-3 text-type-subhead ${FOCUS_RING} ${
-                scope === option.key
-                  ? 'border-accent-default bg-accent-subtle text-accent-text'
-                  : 'border-border-default text-text-secondary'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
-        <input
-          type="search"
-          aria-label="Filter notes"
-          placeholder="Filter"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className={`h-control-md rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
-        />
-      </header>
+    <Screen width="wide">
+      <ModeHeader
+        title="Notes"
+        subtitle={formatDay(today)}
+        trailing={
+          <>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/notes/new" aria-label="New note">
+                +
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <div className="flex flex-col gap-space-3">
+            <SegmentedControl
+              aria-label="Scope"
+              value={scope}
+              onValueChange={onScopeChange}
+              options={[
+                { value: 'recent', label: 'Recent' },
+                { value: 'all', label: 'All' },
+                { value: 'daily', label: 'Daily' },
+              ]}
+            />
+            <Input
+              type="search"
+              aria-label="Filter notes"
+              placeholder="Filter notes"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        }
+      />
 
       {capture.open ? (
         <CaptureField
@@ -184,7 +189,7 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
         />
       ) : null}
 
-      <div className="flex flex-col gap-space-7" {...capture.pullProps}>
+      <div className="flex flex-col gap-space-4" {...capture.pullProps}>
         {scope === 'all' ? (
           <div className="flex flex-col gap-space-3">
             <div role="group" aria-label="Attachment" className="flex flex-wrap gap-space-1">
@@ -246,21 +251,32 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
           </div>
         ) : null}
 
-        {shown.length === 0 ? (
-          <EmptyState scope={scope} canWrite={canWrite} />
-        ) : (
-          <ul className="flex flex-col">
-            {shown.map((row) => (
-              <NoteRowItem
-                key={row.note.id}
-                row={row}
-                chip={label(row.note.attached_to)}
-                now={Date.now()}
-                onAttach={() => setMoving(row)}
-              />
-            ))}
-          </ul>
-        )}
+        <div className="flex flex-col gap-space-3">
+          <SectionHeader
+            index="01"
+            title={SCOPE_TITLES[scope]}
+            aside={
+              <span className="font-mono text-type-caption tabular-nums text-text-secondary">
+                {shown.length} {shown.length === 1 ? 'note' : 'notes'}
+              </span>
+            }
+          />
+          {shown.length === 0 ? (
+            <EmptyState scope={scope} canWrite={canWrite} />
+          ) : (
+            <ul className="flex flex-col">
+              {shown.map((row) => (
+                <NoteRowItem
+                  key={row.note.id}
+                  row={row}
+                  chip={label(row.note.attached_to)}
+                  now={Date.now()}
+                  onAttach={() => setMoving(row)}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <AttachmentPicker
@@ -300,7 +316,7 @@ export function NotesMode({ scope, onScopeChange }: NotesModeProps) {
           onDismiss={noteCapture.dismissCaptured}
         />
       ) : null}
-    </main>
+    </Screen>
   );
 }
 
@@ -329,12 +345,13 @@ function NoteRowItem({
         event.preventDefault();
         onAttach();
       }}
+      className="border-b border-border-subtle last:border-b-0"
     >
       <Link
         to="/notes/$noteId"
         params={{ noteId: row.note.id }}
         style={{ minHeight: rowHeight['row-rich'] }}
-        className={`flex flex-col gap-space-1 border-b border-border-subtle py-space-3 ${FOCUS_RING}`}
+        className={`flex flex-col gap-space-1 px-space-2 py-space-3 transition-colors hover:bg-surface-1 ${FOCUS_RING}`}
       >
         <div className="flex items-baseline gap-space-3">
           <span className="min-w-0 flex-1 text-type-title-3 text-text-primary">{text.title}</span>
@@ -360,32 +377,31 @@ function NoteRowItem({
 function EmptyState({ scope, canWrite }: { readonly scope: NoteScope; readonly canWrite: boolean }) {
   if (scope === 'daily') {
     return (
-      <section className="flex flex-col items-start gap-space-2">
-        <h2 className="text-type-title-3 text-text-primary">Today's note is on its way.</h2>
-        <p className="text-type-body text-text-secondary">
-          Every Day gets one, and it is the day's own note rather than everything written on
-          it.
-        </p>
-      </section>
+      <EmptyStatePanel
+        headline="Today's note is on its way."
+        detail="Every Day gets one, and it is the day's own note rather than everything written on it."
+      />
     );
   }
 
   const recent = scope === 'recent';
   return (
-    <section className="flex flex-col items-start gap-space-2">
-      <h2 className="text-type-title-3 text-text-primary">
-        {recent ? 'Nothing written lately.' : 'Nothing written.'}
-      </h2>
-      <p className="text-type-body text-text-secondary">
-        {recent
+    <EmptyStatePanel
+      headline={recent ? 'Nothing written lately.' : 'Nothing written.'}
+      detail={
+        recent
           ? 'The last 14 days of notes, newest first.'
-          : 'A note attaches to a task, a person, a day, or a protocol.'}
-      </p>
-      {canWrite ? (
-        <Link to="/notes/new" className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}>
-          New note
-        </Link>
-      ) : null}
-    </section>
+          : 'A note attaches to a task, a person, a day, or a protocol.'
+      }
+      {...(canWrite
+        ? {
+            action: (
+              <Button asChild variant="primary">
+                <Link to="/notes/new">New note</Link>
+              </Button>
+            ),
+          }
+        : {})}
+    />
   );
 }

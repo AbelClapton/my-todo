@@ -45,6 +45,9 @@ export function NewEventScreen() {
       heading="New event"
       submitLabel="Add event"
       busy={status !== 'ready' || saving}
+      onBack={() => {
+        void navigate({ to: '/' });
+      }}
       onSubmit={submit}
     />
   );

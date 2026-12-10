@@ -1,11 +1,17 @@
 import { Link } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { computeTaskDetail } from '@/projections/task-detail';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { NotesSection } from '@/ui/modes/notes/note-preview';
+import { iconSize } from '@/ui/tokens';
 
 import { useAreaNames } from './use-tasks';
 
@@ -38,16 +44,23 @@ export function TaskDetailScreen({ taskId }: { readonly taskId: string }) {
   const detail = useMemo(() => computeTaskDetail(entries, { task_id: taskId }), [entries, taskId]);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-6 px-space-5 py-space-8">
-      <Link to="/" className={`w-fit rounded-md text-type-body text-accent-text ${FOCUS_RING}`}>
-        ‹ Tasks
-      </Link>
+    <Screen>
+      <ModeHeader
+        title={detail === undefined ? 'Task' : detail.task.title}
+        leading={
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/tasks" aria-label="Back to tasks">
+              <ChevronLeft size={iconSize['icon-md']} aria-hidden />
+            </Link>
+          </Button>
+        }
+      />
 
       {detail === undefined ? (
         <p className="text-type-body text-text-secondary">This task is not in the log.</p>
       ) : (
         <>
-          <h1 className="text-type-title-1 text-text-primary">{detail.task.title}</h1>
+          <SectionHeader index="01" title="Details" />
 
           <dl className="flex flex-col">
             <Field label="Area" value={areaName(detail.task.area_id)} />
@@ -92,7 +105,7 @@ export function TaskDetailScreen({ taskId }: { readonly taskId: string }) {
           <NotesSection target={{ type: 'task', id: detail.task.id }} notes={detail.notes} />
         </>
       )}
-    </main>
+    </Screen>
   );
 }
 

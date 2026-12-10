@@ -7,11 +7,14 @@ import { SEEDED_AREAS } from '@/domain/layers/area';
 import type { PendingEntry } from '@/domain/log/append';
 
 import { AREA_GLYPHS } from '@/ui/components/area-glyph';
+import { CHOICE_ROW, ChoiceMark } from '@/ui/components/choice-mark';
 import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
-import { iconSize } from '@/ui/tokens';
+import { cn } from '@/ui/lib/utils';
+import { iconSize, NOTEBOOK_GRID } from '@/ui/tokens';
 
 import {
   HABIT_PRESETS,
@@ -200,7 +203,10 @@ export function OnboardingScreen({ step }: OnboardingScreenProps) {
   const fade = step >= STEP_COUNT;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
+    <main
+      style={NOTEBOOK_GRID}
+      className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-space-7 px-space-5 py-space-8"
+    >
       {fade ? null : (
         <header className="flex items-center gap-space-4">
           <div
@@ -233,7 +239,7 @@ export function OnboardingScreen({ step }: OnboardingScreenProps) {
         </header>
       )}
 
-      <div className="flex flex-1 flex-col gap-space-6">
+      <div className="flex flex-1 flex-col justify-center gap-space-6">
         {step === 1 ? (
           <h1 className="text-type-display text-text-primary">
             A system for running small experiments on your own life.
@@ -324,21 +330,27 @@ export function OnboardingScreen({ step }: OnboardingScreenProps) {
         {step === 3 ? (
           <>
             <h1 className="text-type-title-1 text-text-primary">Pick one habit to start.</h1>
-            <ul className="flex flex-col">
-              {HABIT_PRESETS.map((preset) => (
-                <li key={preset.name}>
-                  <button
+            <div className="flex flex-col overflow-hidden rounded-lg border border-border-default">
+              {HABIT_PRESETS.map((preset) => {
+                const on = habit?.name === preset.name;
+                return (
+                  <Button
+                    key={preset.name}
                     type="button"
-                    aria-pressed={habit?.name === preset.name}
+                    variant="ghost"
+                    aria-pressed={on}
                     onClick={() => setHabit(preset)}
-                    className={`flex min-h-control-md w-full items-center justify-between gap-space-4 rounded-md px-space-2 text-left ${FOCUS_RING}`}
+                    className={cn(CHOICE_ROW, on && 'bg-surface-2')}
                   >
-                    <span className="text-type-body text-text-primary">{preset.name}</span>
-                    <span className="text-type-footnote text-text-muted">{preset.minimum}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <ChoiceMark selected={on} />
+                    <span className="flex-1 text-left text-type-body text-text-primary">
+                      {preset.name}
+                    </span>
+                    <span className="text-type-footnote text-text-secondary">{preset.minimum}</span>
+                  </Button>
+                );
+              })}
+            </div>
           </>
         ) : null}
 

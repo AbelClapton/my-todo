@@ -19,7 +19,7 @@ export function MarkdownView({ body }: { readonly body: string }) {
   const blocks = parseMarkdown(body);
 
   return (
-    <div className="flex flex-col gap-space-3 text-type-body text-text-primary">
+    <div className="flex max-w-prose flex-col gap-space-3 text-type-body text-text-primary">
       {blocks.map((block, index) => (
         <BlockView key={index} block={block} people={people} />
       ))}

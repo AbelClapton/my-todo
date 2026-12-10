@@ -9,7 +9,12 @@ import { computeDayView } from '@/projections/day-view';
 import { computeTaskList } from '@/projections/task-list';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
+import { Button } from '@/ui/components/ui/button';
+import { Input } from '@/ui/components/ui/input';
 import { haptic } from '@/ui/haptics';
 import { useLog } from '@/ui/data/use-log';
 import { formatDay } from '@/ui/format';
@@ -230,39 +235,40 @@ export function RitualScreen({ kind }: RitualScreenProps) {
   const targetLabel = closing ? 'Tomorrow' : 'Today';
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <header className="flex items-center justify-between gap-space-3">
-        <div className="flex flex-col">
-          <h1 className="text-type-title-1 text-text-primary">{title}</h1>
-          <p className="text-type-footnote text-text-secondary">{formatDay(today)}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void skip()}
-          disabled={!canWrite}
-          className={`rounded-md px-space-4 py-space-2 text-type-subhead text-text-secondary ${FOCUS_RING}`}
-        >
-          Skip
-        </button>
-      </header>
+    <Screen>
+      <ModeHeader
+        title={title}
+        trailing={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => void skip()}
+            disabled={!canWrite}
+          >
+            Skip
+          </Button>
+        }
+        center={<p className="text-type-footnote text-text-secondary">{formatDay(today)}</p>}
+      />
 
       {closing ? (
         <section aria-label="What went well" className="flex flex-col gap-space-2">
-          <h2 className="text-type-title-3 text-text-primary">What went well?</h2>
-          <input
+          <SectionHeader index="01" title="What went well?" />
+          <Input
             type="text"
             value={wentWell}
             onChange={(event) => setWentWell(event.target.value)}
             placeholder="One line for the Daily Note"
-            className={`min-h-control-md rounded-md border border-border-default bg-surface-1 px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
           />
         </section>
       ) : null}
 
       <section aria-label="What carried over" className="flex flex-col gap-space-2">
-        <h2 className="text-type-title-3 text-text-primary">
-          {closing ? "What's unfinished" : 'What carried over'}
-        </h2>
+        <SectionHeader
+          title={closing ? "What's unfinished" : 'What carried over'}
+          {...(closing ? {} : { index: '01' })}
+        />
         {carryover.length === 0 ? (
           <p className="text-type-body text-text-secondary">Nothing carried over.</p>
         ) : (
@@ -279,7 +285,7 @@ export function RitualScreen({ kind }: RitualScreenProps) {
       </section>
 
       <section aria-label="What's ahead" className="flex flex-col gap-space-2">
-        <h2 className="text-type-title-3 text-text-primary">{targetLabel}</h2>
+        <SectionHeader title={targetLabel} index="02" />
         {targetView.events.length === 0 ? (
           <p className="text-type-body text-text-secondary">Nothing on the calendar.</p>
         ) : (
@@ -299,13 +305,11 @@ export function RitualScreen({ kind }: RitualScreenProps) {
       </section>
 
       <section aria-label="Pick three" className="flex flex-col gap-space-2">
-        <h2 className="text-type-title-3 text-text-primary">
-          Pick three
-          <span className="text-type-footnote text-text-secondary">
-            {' '}
-            · {picked.length} of {MAX_PICKS}
-          </span>
-        </h2>
+        <SectionHeader
+          title="Pick three"
+          index="03"
+          suffix={`${picked.length} of ${MAX_PICKS}`}
+        />
         {candidates.length === 0 ? (
           <p className="text-type-body text-text-secondary">Nothing to choose from.</p>
         ) : (
@@ -318,24 +322,26 @@ export function RitualScreen({ kind }: RitualScreenProps) {
             />
           ))
         )}
-        <input
+        <Input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Search tasks"
           placeholder="Search tasks"
-          className={`mt-space-2 min-h-control-md rounded-md border border-border-default bg-surface-1 px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+          className="mt-space-2"
         />
       </section>
 
-      <button
+      <Button
         type="button"
+        variant="primary"
+        size="lg"
+        className="w-full"
         onClick={() => void commit()}
         disabled={!canWrite || picked.length === 0 || committed}
-        className={`min-h-control-lg rounded-lg bg-accent-default px-space-5 text-type-subhead text-on-fill disabled:opacity-40 ${FOCUS_RING}`}
       >
         {closing ? 'Close day' : 'Done'}
-      </button>
+      </Button>
 
       {undo === null ? null : (
         <Toast
@@ -351,7 +357,7 @@ export function RitualScreen({ kind }: RitualScreenProps) {
           }}
         />
       )}
-    </main>
+    </Screen>
   );
 }
 
@@ -369,13 +375,13 @@ function PickRow({
   readonly hint?: string;
 }) {
   return (
-    <div className="flex min-h-row-default items-center gap-space-3">
+    <div className="flex min-h-row-default items-center gap-space-3 border-b border-border-subtle px-space-2 last:border-b-0 hover:bg-surface-1">
       <button
         type="button"
         aria-pressed={checked}
         aria-label={checked ? `Remove ${task.title}` : `Keep ${task.title}`}
         onClick={onToggle}
-        className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
+        className={`flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center rounded-sm ${FOCUS_RING}`}
       >
         <span
           aria-hidden

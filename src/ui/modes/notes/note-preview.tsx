@@ -4,6 +4,8 @@ import type { Note } from '@/domain/atoms/note';
 import type { AttachmentTarget } from '@/domain/events/note';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { SectionHeader } from '@/ui/components/section-header';
+import { Button } from '@/ui/components/ui/button';
 
 import { noteRowText } from './notes';
 import { MarkdownView } from './markdown-view';
@@ -23,7 +25,7 @@ export function NotePreview({ note }: { readonly note: Note }) {
       to="/notes/$noteId"
       params={{ noteId: note.id }}
       aria-label={`Open note: ${noteRowText(note).title}`}
-      className={`flex flex-col gap-space-2 rounded-lg border border-border-subtle bg-surface-1 p-space-4 ${FOCUS_RING}`}
+      className={`flex flex-col gap-space-2 rounded-lg border border-border-default bg-bg-raised p-space-4 shadow-elevation-1 ${FOCUS_RING}`}
     >
       <MarkdownView body={note.body} />
     </Link>
@@ -44,16 +46,16 @@ export function NotesSection({
 }) {
   return (
     <section aria-label="Notes" className="flex flex-col gap-space-2">
-      <div className="flex items-baseline justify-between gap-space-3">
-        <h2 className="text-type-title-3 text-text-primary">Notes</h2>
-        <Link
-          to="/notes/new"
-          search={{ to: `${target.type}:${target.id}` }}
-          className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-        >
-          Add note
-        </Link>
-      </div>
+      <SectionHeader
+        title="Notes"
+        aside={
+          <Button asChild variant="link" size="sm">
+            <Link to="/notes/new" search={{ to: `${target.type}:${target.id}` }}>
+              Add note
+            </Link>
+          </Button>
+        }
+      />
 
       {notes.length === 0 ? (
         <p className="text-type-body text-text-secondary">Nothing written here yet.</p>
