@@ -90,7 +90,8 @@ export async function openCalendarTheDayAfterOnboarding(page: Page): Promise<voi
   await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
 }
 
-export async function openHabits(page: Page): Promise<void> {  await page.clock.setFixedTime(FIXED_NOW);
+export async function openHabits(page: Page): Promise<void> {
+  await page.clock.setFixedTime(FIXED_NOW);
   await startAt(page, '/habits');
   await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
 }
@@ -101,10 +102,17 @@ export async function createHabit(
   name: string,
   minimum?: string,
   area?: string,
+  target?: { readonly count: number; readonly unit?: string },
 ): Promise<void> {
   await page.getByRole('link', { name: 'New habit' }).click();
   await expect(page.getByRole('heading', { name: 'New habit' })).toBeVisible();
   await page.getByLabel('Name').fill(name);
+  if (target !== undefined) {
+    await page.getByLabel('Target count').fill(String(target.count));
+    if (target.unit !== undefined) {
+      await page.getByLabel('Target unit').fill(target.unit);
+    }
+  }
   if (minimum !== undefined) {
     await page.getByLabel('Minimum (optional)').fill(minimum);
   }
@@ -115,7 +123,8 @@ export async function createHabit(
   await expect(page.getByRole('heading', { name: 'Habits' })).toBeVisible();
 }
 
-export async function openTasks(page: Page): Promise<void> {  await page.clock.setFixedTime(FIXED_NOW);
+export async function openTasks(page: Page): Promise<void> {
+  await page.clock.setFixedTime(FIXED_NOW);
   // The Calendar is the entry route now; Tasks is a place you navigate to.
   await startAt(page, '/tasks');
   await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
@@ -124,7 +133,8 @@ export async function openTasks(page: Page): Promise<void> {  await page.clock.s
   await expect(page.getByRole('textbox', { name: 'Capture a task' })).toBeEnabled();
 }
 
-export async function capture(page: Page, title: string): Promise<void> {  const input = page.getByRole('textbox', { name: 'Capture a task' });
+export async function capture(page: Page, title: string): Promise<void> {
+  const input = page.getByRole('textbox', { name: 'Capture a task' });
   const add = page.getByRole('button', { name: 'Add' });
   await input.fill(title);
   // The value has to have reached React before the click, or the button is
@@ -204,12 +214,7 @@ export async function openInbox(page: Page): Promise<void> {
 }
 
 /** A swipe in any direction on any element, dispatched as a finger's events. */
-export async function swipeBy(
-  page: Page,
-  target: Locator,
-  dx: number,
-  dy: number,
-): Promise<void> {
+export async function swipeBy(page: Page, target: Locator, dx: number, dy: number): Promise<void> {
   const box = await target.boundingBox();
   if (box === null) {
     throw new Error('no element to swipe');

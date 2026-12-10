@@ -118,6 +118,16 @@ test('the New habit screen', async ({ page }) => {
   await expect(page).toHaveScreenshot('new-habit.png');
 });
 
+test('the Edit habit screen', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Drink water', undefined, 'Health', { count: 8, unit: 'cups' });
+  await page.getByRole('link', { name: 'Drink water' }).click();
+  await page.getByRole('link', { name: 'Edit habit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit habit' })).toBeVisible();
+  await settle(page);
+  await expect(page).toHaveScreenshot('edit-habit.png');
+});
+
 test('the Habits screen, All scope', async ({ page }) => {
   await openHabits(page);
   await createHabit(page, 'Meditate', '1 minute');

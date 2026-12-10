@@ -95,10 +95,26 @@ test('the Habits screen, with a habit', async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test('the Habits screen, with a counted habit', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Drink water', undefined, 'Health', { count: 8, unit: 'cups' });
+  await page.getByRole('button', { name: /^Add one Drink water,/ }).click();
+  await expectNoViolations(page);
+});
+
 test('the New habit screen', async ({ page }) => {
   await openHabits(page);
   await page.getByRole('link', { name: 'New habit' }).click();
   await expect(page.getByRole('heading', { name: 'New habit' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('the Edit habit screen', async ({ page }) => {
+  await openHabits(page);
+  await createHabit(page, 'Drink water', undefined, 'Health', { count: 8, unit: 'cups' });
+  await page.getByRole('link', { name: 'Drink water' }).click();
+  await page.getByRole('link', { name: 'Edit habit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit habit' })).toBeVisible();
   await expectNoViolations(page);
 });
 
