@@ -144,17 +144,26 @@ normalized key, so projections read `raw` for those entries — a permanent
 fallback, not a migration that ends.
 
 **Habit**
-- `habit.created` — { habit_id, name, cadence, minimum_viable?, area_id, protocol_id? }
+- `habit.created` — { habit_id, name, cadence, minimum_viable?, target?: { count, unit? }, area_id, protocol_id? }
 - `habit.renamed` — { habit_id, name }
 - `habit.cadence_changed` — { habit_id, cadence }
-- `habit.minimum_changed` — { habit_id, minimum_viable }
+- `habit.minimum_changed` — { habit_id, minimum_viable? }  // absent clears
+- `habit.target_changed` — { habit_id, target?: { count, unit? } }  // absent clears
+- `habit.reassigned_area` — { habit_id, area_id }
 - `habit.linked_protocol` — { habit_id, protocol_id }
 - `habit.unlinked_protocol` — { habit_id, protocol_id }
 - `habit.checked` — { habit_id, day, version: 'full' | 'minimum' | 'repair' }
 - `habit.unchecked` — { habit_id, day }
+- `habit.rep_logged` — { habit_id, day }
+- `habit.rep_removed` — { habit_id, day }
 - `habit.skipped` — { habit_id, day, reason? }
 - `habit.archived` — { habit_id }
 - `habit.unarchived` — { habit_id }
+
+`habit.rep_logged` and `habit.rep_removed` are the counted habit's one-rep
+toggles (ADR 0040): the fold accumulates a day's count, reaching `target.count`
+is `done_full`, and a count below it is `partial`. They are reversed by the
+stepper's opposite button, so they are direct toggles like `habit.checked`.
 
 **Note**
 - `note.created` — { note_id, body, title?, attached_to: { type, id } }

@@ -30,7 +30,9 @@ memory, and the app feels unpredictable.
 **1. Swipe right — complete / confirm.**
 
 On a task row in a list: completes the task.
-On a habit row: checks the habit (full version).
+On a habit row: checks the habit (full version). On a **counted**
+habit — one with a target — the row's check is its stepper's `+`, so
+the same direction adds one rep.
 On a nudge: marks it actioned.
 On an inbox capture: routes to "today."
 **On a task row inside a ritual** (the morning plan, the shutdown):
@@ -158,6 +160,11 @@ same rule separates the habit row's two long-presses (ADR 0038):
   It is the only non-gesture path to Minimum and it is identical in all
   three homes (the mode, the obligations card, the Day view).
 - **Anywhere else in the row — the AI menu.** The row's only menu.
+
+**A counted habit has no checkbox and no minimum long-press.** Its leading
+control is the stepper (ADR 0040), whose two buttons are the whole
+interaction: `+` is one rep, `−` undoes one. The AI menu's hit area is
+unchanged, and swipe ← still means skip.
 
 **Swipe ← is skip and it commits.** No confirmation sheet: a skip is not
 destructive, and the control that reverses it is the checkbox itself,

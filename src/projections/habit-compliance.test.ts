@@ -6,6 +6,8 @@ import { INBOX_AREA_ID } from '@/domain/layers/area';
 import { createTestLog, taskIdFor, type TestLog } from '@/test-support/log';
 
 import { computeHabitCompliance, scheduledDays } from './habit-compliance';
+import { foldLog } from './framework';
+import { applyHabitEntry, emptyHabitFold } from './habit-fold';
 
 const HABIT = taskIdFor(30);
 const user = { type: 'user' } as const;
@@ -41,6 +43,44 @@ async function skip(log: TestLog, day: string): Promise<void> {
     actor: user,
     payload: { habit_id: HABIT, day: day as DateString },
   });
+}
+
+async function countedHabit(createdDay: string, count: number): Promise<TestLog> {
+  const log = createTestLog({ startAt: `${createdDay}T09:00:00.000Z` });
+  await log.append({
+    type: 'habit.created',
+    actor: user,
+    payload: {
+      habit_id: HABIT,
+      name: 'Drink water',
+      cadence: { type: 'daily' },
+      area_id: INBOX_AREA_ID,
+      target: { count, unit: 'cups' },
+    },
+  });
+  return log;
+}
+
+async function rep(log: TestLog, day: string): Promise<void> {
+  await log.append({
+    type: 'habit.rep_logged',
+    actor: user,
+    payload: { habit_id: HABIT, day: day as DateString },
+  });
+}
+
+async function removeRep(log: TestLog, day: string): Promise<void> {
+  await log.append({
+    type: 'habit.rep_removed',
+    actor: user,
+    payload: { habit_id: HABIT, day: day as DateString },
+  });
+}
+
+function planOf(log: TestLog) {
+  return foldLog({ empty: emptyHabitFold(), apply: applyHabitEntry }, log.entries()).find(
+    (plan) => plan.habit.id === HABIT,
+  );
 }
 
 describe('habit_compliance', () => {
@@ -126,9 +166,66 @@ describe('habit_compliance', () => {
       full: 0,
       minimum: 0,
       repair: 0,
+      partial: 0,
       skipped: 0,
       missed: 0,
       scheduled: 0,
     });
+  });
+});
+
+describe('counted habits', () => {
+  it('is partial until the target is met, then full', async () => {
+    const log = await countedHabit('2026-09-01', 3);
+    await rep(log, '2026-09-01');
+    await rep(log, '2026-09-01');
+
+    expect(
+      computeHabitCompliance(log.entries(), { habit_id: HABIT, window: WINDOW }),
+    ).toMatchObject({ full: 0, partial: 1, missed: 27, scheduled: 28 });
+
+    await rep(log, '2026-09-01');
+    expect(
+      computeHabitCompliance(log.entries(), { habit_id: HABIT, window: WINDOW }),
+    ).toMatchObject({ full: 1, partial: 0, missed: 27 });
+  });
+
+  it('returns a day to missed when its last rep is removed', async () => {
+    const log = await countedHabit('2026-09-01', 3);
+    await rep(log, '2026-09-01');
+    await removeRep(log, '2026-09-01');
+
+    expect(
+      computeHabitCompliance(log.entries(), { habit_id: HABIT, window: WINDOW }),
+    ).toMatchObject({ full: 0, partial: 0, missed: 28 });
+    expect(planOf(log)?.habit.compliance).toEqual([]);
+  });
+
+  it('never removes a day below zero reps', async () => {
+    const log = await countedHabit('2026-09-01', 3);
+    await removeRep(log, '2026-09-01');
+
+    expect(
+      computeHabitCompliance(log.entries(), { habit_id: HABIT, window: WINDOW }),
+    ).toMatchObject({ partial: 0, missed: 28 });
+  });
+
+  it('closes a checked day at its target, whatever version was logged', async () => {
+    const log = await countedHabit('2026-09-01', 3);
+    await check(log, '2026-09-01', 'minimum');
+
+    expect(planOf(log)?.habit.compliance).toEqual([
+      { day: '2026-09-01', state: 'done_minimum', count: 3 },
+    ]);
+  });
+
+  it('replaces a skip when the first rep is logged', async () => {
+    const log = await countedHabit('2026-09-01', 3);
+    await skip(log, '2026-09-01');
+    await rep(log, '2026-09-01');
+
+    expect(planOf(log)?.habit.compliance).toEqual([
+      { day: '2026-09-01', state: 'partial', count: 1 },
+    ]);
   });
 });

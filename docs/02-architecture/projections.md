@@ -55,7 +55,10 @@ current event, or the next scheduled task, or the top-priority open
 task. Params: `{ now }`.
 
 **`habit_compliance`** — per habit, over a window: counts of full,
-minimum, repair, skipped, missed. Params: `{ habit_id, window }`.
+minimum, repair, partial, skipped, missed. Params: `{ habit_id, window }`.
+`partial` is a counted habit's day with some, but not all, of its target's
+reps (ADR 0040). The denominator stays scheduled days: a `18/28` row still
+means "eighteen days the goal was met".
 
 **`habit_streak`** — current streak and longest streak for a habit.
 Streaks are a display variant; compliance is the canonical measure.
@@ -176,7 +179,8 @@ The rule:
 - If `protocol.edited` is appended for a protocol in `baseline` or
   `active`, the projection **ignores** it.
 - If `habit.cadence_changed`, `habit.minimum_changed`,
-  `habit.linked_protocol`, or `habit.unlinked_protocol` is appended
+  `habit.target_changed`, `habit.linked_protocol`, or
+  `habit.unlinked_protocol` is appended
   for a habit whose parent protocol is in `baseline` or `active`,
   the projection **ignores** it.
 - A warning is written to the client diagnostics buffer.
@@ -219,9 +223,10 @@ for today that are not deferred.
       repair = entries.filter(e =>
         e.type === 'habit.checked' && e.payload.version === 'repair').length
       skipped = entries.filter(e => e.type === 'habit.skipped').length
+      partial = counted_days_below_target(H1, window)
       scheduled = scheduled_days_for(H1, window)
-      missed = scheduled - (full + minimum + repair + skipped)
-      return { full, minimum, repair, skipped, missed, scheduled }
+      missed = scheduled - (full + minimum + repair + partial + skipped)
+      return { full, minimum, repair, partial, skipped, missed, scheduled }
 
 **Protocol report projection.**
 

@@ -1,5 +1,5 @@
 import type { CalendarEvent } from '@/domain/atoms/calendar-event';
-import type { LoggedComplianceState } from '@/domain/atoms/habit';
+import type { Habit, LoggedComplianceState } from '@/domain/atoms/habit';
 import type { Task } from '@/domain/atoms/task';
 import { cadenceSchedules } from '@/domain/cadence';
 import { DEFAULT_DAY_BOUNDARY_HOUR, localDayOf } from '@/domain/day';
@@ -234,6 +234,10 @@ export type DayHabit = {
   readonly id: string;
   readonly name: string;
   readonly minimum_viable?: string;
+  /** Set when the habit counts reps toward a target (ADR 0040). */
+  readonly target?: Habit['target'];
+  /** Reps logged on this Day; 0 for a binary habit or a day with none. */
+  readonly count: number;
   /** Today's logged state, or `null` when the cadence scheduled it and nothing was logged. */
   readonly outcome: LoggedComplianceState | null;
 };
@@ -301,18 +305,20 @@ export function selectDayView(state: DayViewState, params: DayViewParams): DayVi
     if (!cadenceSchedules(habit.cadence, localDayOf(created_at, offset), date)) {
       return [];
     }
-    const logged = habit.compliance.find((each) => each.day === date)?.state;
+    const entry = habit.compliance.find((each) => each.day === date);
     // `missed` is derived, never logged (`atoms/habit.ts`), so it is not an
     // outcome a check produced — and a row that showed it would claim the user
     // had acted on a day they did not.
     const outcome: LoggedComplianceState | null =
-      logged === undefined || logged === 'missed' ? null : logged;
+      entry === undefined || entry.state === 'missed' ? null : entry.state;
     return [
       {
         id: habit.id,
         name: habit.name,
         outcome,
+        count: entry?.count ?? 0,
         ...(habit.minimum_viable === undefined ? {} : { minimum_viable: habit.minimum_viable }),
+        ...(habit.target === undefined ? {} : { target: habit.target }),
       },
     ];
   });

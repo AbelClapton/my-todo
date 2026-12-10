@@ -50,20 +50,24 @@ export type CellCounts = {
   readonly done: number;
   readonly skipped: number;
   readonly missed: number;
+  readonly partial: number;
 };
 
 export function countCells(cells: readonly ComplianceCell[]): CellCounts {
   let done = 0;
   let skipped = 0;
   let missed = 0;
+  let partial = 0;
   for (const cell of cells) {
     if (cell.state === 'skipped') {
       skipped += 1;
     } else if (cell.state === 'missed') {
       missed += 1;
+    } else if (cell.state === 'partial') {
+      partial += 1;
     } else {
       done += 1;
     }
   }
-  return { done, skipped, missed };
+  return { done, skipped, missed, partial };
 }

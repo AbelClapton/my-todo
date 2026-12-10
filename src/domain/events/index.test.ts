@@ -16,8 +16,8 @@ describe('the event registry', () => {
     expect(Object.keys(PAYLOAD_SCHEMAS).sort()).toEqual([...EVENT_TYPES].sort());
   });
 
-  it('names 82 types across exactly 11 domains', () => {
-    expect(EVENT_TYPES).toHaveLength(82);
+  it('names 86 types across exactly 11 domains', () => {
+    expect(EVENT_TYPES).toHaveLength(86);
 
     const domains = new Set(EVENT_TYPES.map((type) => type.split('.')[0]));
     expect([...domains].sort()).toEqual([

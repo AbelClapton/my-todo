@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cadenceSchedules, weekdayOf } from './cadence';
+import { cadenceSchedules, cadencesEqual, weekdayOf } from './cadence';
 import type { Cadence } from './events/habit';
 import type { DateString } from './ids';
 
@@ -51,5 +51,38 @@ describe('an interval cadence', () => {
     const fortnightly = { type: 'interval', every: 2, unit: 'week' } as const;
     expect(cadenceSchedules(fortnightly, CREATED, MONDAY)).toBe(false);
     expect(cadenceSchedules(fortnightly, CREATED, '2026-10-09')).toBe(true);
+  });
+});
+
+describe('cadencesEqual', () => {
+  it('treats a weekly cadence as a set, so order is not an edit', () => {
+    expect(
+      cadencesEqual(
+        { type: 'weekly', days: ['mon', 'thu'] },
+        { type: 'weekly', days: ['thu', 'mon'] },
+      ),
+    ).toBe(true);
+  });
+
+  it('separates the three shapes and their fields', () => {
+    expect(cadencesEqual({ type: 'daily' }, { type: 'daily' })).toBe(true);
+    expect(
+      cadencesEqual(
+        { type: 'daily' },
+        { type: 'weekly', days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] },
+      ),
+    ).toBe(false);
+    expect(
+      cadencesEqual(
+        { type: 'weekly', days: ['mon'] },
+        { type: 'weekly', days: ['mon', 'tue'] },
+      ),
+    ).toBe(false);
+    expect(
+      cadencesEqual(
+        { type: 'interval', every: 2, unit: 'day' },
+        { type: 'interval', every: 2, unit: 'week' },
+      ),
+    ).toBe(false);
   });
 });

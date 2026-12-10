@@ -60,13 +60,14 @@ describe('complianceCells', () => {
 });
 
 describe('countCells', () => {
-  it('counts skips apart from misses', () => {
+  it('counts skips and partials apart from misses', () => {
     const cells = [
       { day: '2026-09-01' as DateString, state: 'done_full' as const },
       { day: '2026-09-02' as DateString, state: 'done_minimum' as const },
       { day: '2026-09-03' as DateString, state: 'skipped' as const },
       { day: '2026-09-04' as DateString, state: 'missed' as const },
+      { day: '2026-09-05' as DateString, state: 'partial' as const },
     ];
-    expect(countCells(cells)).toEqual({ done: 2, skipped: 1, missed: 1 });
+    expect(countCells(cells)).toEqual({ done: 2, skipped: 1, missed: 1, partial: 1 });
   });
 });

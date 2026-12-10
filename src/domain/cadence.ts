@@ -72,3 +72,23 @@ export function cadenceSchedules(
     }
   }
 }
+
+/**
+ * Whether two cadences mean the same days. A weekly cadence's `days` are a set,
+ * so a reordering is not an edit; the edit screen uses this to append nothing
+ * when the user saves a form they did not change.
+ */
+export function cadencesEqual(a: Cadence, b: Cadence): boolean {
+  switch (a.type) {
+    case 'daily':
+      return b.type === 'daily';
+    case 'weekly':
+      return (
+        b.type === 'weekly' &&
+        a.days.length === b.days.length &&
+        a.days.every((day) => b.days.includes(day))
+      );
+    case 'interval':
+      return b.type === 'interval' && a.every === b.every && a.unit === b.unit;
+  }
+}

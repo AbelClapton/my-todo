@@ -17,6 +17,10 @@ The Habits mode is not a streak game. It tracks compliance —
   days (`02-architecture/object-model.md`).
 - Every habit may have a minimum-viable version. The minimum is
   not a lesser check; it counts as compliance on bad days.
+- A habit may have a **target**: a number of reps that completes
+  one scheduled day. The counter resets on every due day, and the
+  day is done only when the reps meet it. Reps below it are
+  `partial`, a state of their own (ADR 0040).
 - Compliance is the canonical measure. Streaks are a display
   variant.
 - Skipping is not failing. A skip is an intentional log entry,
@@ -68,11 +72,13 @@ Cadence determines `scheduled_days_for(habit, window)`
 ### The habit row
 
     [checkbox] Habit name                  [compliance]
-               Cadence · area
+               Cadence · area · target
 
 - **Checkbox.** Tap checks full. Long-press checks Minimum. The
   three states are one affordance each — tap, long-press, and swipe
-  left for skip (ADR 0038).
+  left for skip (ADR 0038). **A counted habit replaces the checkbox
+  with a stepper** — `[−] 3/8 [+]` — because one tap is now one rep
+  and the target, not a version, decides completion (ADR 0040).
 - **Title.** Tap opens detail.
 - **Compliance.** Shown as "18/28" or "64%". The default is
   counts, not percent, because counts are honest. The denominator
@@ -118,17 +124,21 @@ is still not stated.
 
 **Today view.** Checkboxes for habits due today.
 
-**Habit detail.** Name, cadence, minimum-viable, Area, parent
-protocol (if any), compliance chart, and history.
+**Habit detail.** Name, cadence, minimum-viable, target (if any),
+Area, parent protocol (if any), compliance chart, and history. An
+**Edit habit** action opens the form prefilled with these fields.
 
 **Compliance chart.** A small horizontal strip of the last 28 days
 with each day colored by token: full (`success-default`), minimum
-(`success-subtle` with a 1px `success-default` ring), repair
+(`success-subtle` with a 1px `success-default` ring), partial
+(`success-subtle` with a **dashed** `success-default` ring), repair
 (`surface-1` with a 1px `accent-default` ring), skip (`surface-3`),
 and missed (`border-strong`). Repairs
 are visually distinct from full checks because they are not full
 compliance — they are logged to keep a streak alive, and the chart
-records this honestly.
+records this honestly. A partial day shares minimum's ground, so it
+is told apart by a **shape** — a dashed ring — rather than a second
+colour that the palette does not have room for.
 
 **Two of those five states cannot be told apart by colour.**
 Measured against the live tokens in warm light:
@@ -188,6 +198,54 @@ both are "done."
 The minimum is what makes a habit survivable. A missed day is a
 failure; a floor hit is a win.
 
+### Counted habits
+
+Some habits are the same action several times on a due day: eight
+cups of water, two rounds of brushing. They carry a **target** — a
+count and an optional unit — and a stepper instead of a checkbox
+(ADR 0040).
+
+- **The counter resets on every day the cadence schedules.** A target
+  is per occurrence, not per week: a Mon/Wed/Fri habit counts its
+  eight on each of those days, and an every-3-days habit counts them
+  on each occurrence. The target is not a weekly quota.
+- **One tap is one rep.** `+` logs `habit.rep_logged` for the day;
+  `−` logs `habit.rep_removed`. There is no undo toast: the two
+  buttons reverse each other and stay on screen, the same
+  direct-toggle rule the checkbox follows (ADR 0010, extended by
+  ADR 0040).
+- **The day is done at the target.** Reaching it makes the day
+  `done_full`, and the count stops there; reps below it make the day
+  `partial`.
+- **`partial` is its own state.** It is not a miss — the user did
+  something — and it is not compliance. The chart draws it as
+  `success-subtle` with a **dashed** `success-default` ring, the
+  shape that keeps it apart from minimum's solid ring. Compliance
+  counts it separately and the denominator stays scheduled days, so
+  a `3/4` row still means four days, three of which met the goal.
+- **A partial day breaks a streak.** It is incomplete like a missed
+  day; today's partial day is still in progress and does not.
+- **Skip stays available.** The row's left swipe logs
+  `habit.skipped`, the day shows a dash beside `0/8`, and the first
+  rep replaces the skip.
+- **The target can be changed from Edit habit.** A change re-reads
+  every logged day against the new target — the reps themselves are
+  untouched — and clearing the target returns the habit to a plain
+  check (ADR 0041).
+
+The row reads:
+
+    [−] 3/8 [+]   Drink water            16/28
+                  Daily · Health · 8 cups
+
+`8 cups` is the target's unit; with no unit the metadata reads
+`8 times`. `16/28` is the compliance count — days the goal was met —
+not the reps.
+
+A counted habit has no minimum gesture: the long-press that records
+Minimum on a checkbox does not exist on a stepper, and the form's
+`Minimum (optional)` text stays a separate, display-only floor.
+
 ### Skipping
 
 Skips are intentional. The user is saying "not today, on purpose."
@@ -217,7 +275,9 @@ entry on a scheduled day); skips are logged.
 Streaks exist as a display variant, not a primary metric.
 
 - Current streak: consecutive scheduled days with a full,
-  minimum, or repair entry, excluding skips.
+  minimum, or repair entry, excluding skips. A `partial` day does
+  not count and breaks the run — unless it is today, which is still
+  in progress (ADR 0027, ADR 0040).
 - Longest streak: all-time.
 - The streak is shown in the habit detail, not on the row.
 
@@ -237,7 +297,39 @@ Two paths:
 1. **Capture.** "Meditate every morning" → Tier 1 parses into a
    habit (see `04-ai/tier-1-parsing.md`).
 2. **Manual.** From the Habits mode, tap `+`. Form: name, cadence,
-   minimum (optional), Area.
+   target (optional), minimum (optional), Area. A target makes the
+   habit count reps; blank keeps it a plain check.
+
+### Editing a habit
+
+The habit detail's **Edit habit** action opens the same form, prefilled
+with the habit's current values. Saving appends **only the fields that
+changed**, one event each:
+
+| Change | Event |
+|---|---|
+| Name | `habit.renamed` |
+| Cadence | `habit.cadence_changed` |
+| Target added, changed, or cleared | `habit.target_changed` |
+| Minimum set or cleared | `habit.minimum_changed` |
+| Area | `habit.reassigned_area` |
+
+- **An untouched form writes nothing.** The screen compares values
+  before appending, so a rename does not restate the cadence, and the
+  log records facts rather than form snapshots.
+- **Clearing is absence, not an empty string.** A cleared minimum or
+  target is the payload's missing field, so the row's metadata line has
+  nothing to print rather than a dangling separator.
+- **A new target re-reads the logged days.** The reps are unchanged;
+  their states are recomputed from their counts against the new target,
+  so the row and the chart agree the moment the edit is saved (ADR
+  0041). Lowering a target can therefore turn an old partial day into a
+  completed one — the alternative is a chart that disagrees with its own
+  target.
+- **A protocol habit's cadence and minimum are not editable** while the
+  protocol is in `baseline` or `active` (Rule 3); the action is
+  disabled, not blocked with a dialog. Protocols are not built yet, so
+  no habit reaches that state today.
 
 ### Habit and protocol
 
@@ -262,7 +354,7 @@ while the protocol says the number does not count.
 The row's metadata line already reads `Cadence · area` and already
 carries the protocol indicator, so the fix belongs there: the
 indicator names `baseline`. That keeps the count (it is true), keeps
-the chart's five states (they are about days, and a baseline day is a
+the chart's six states (they are about days, and a baseline day is a
 day the habit happened), and adds no state to a strip whose cells are
 **8.6–9.9px** wide.
 
@@ -291,6 +383,17 @@ The user can re-activate an archived habit at any time
     User long-presses "Read" checkbox.
     Checkbox fills with a subtle underline.
     Logs habit.checked with version: 'minimum'.
+
+**Counting reps.**
+
+    [−] 3/8 [+]   Drink water            4/7
+                  Daily · Health · 8 cups
+
+    User taps + three times.
+    Logs habit.rep_logged three times; the day is partial, not missed.
+    Fifth tap reaches 8/8: habit.rep_logged, then the day is done_full
+    and the row's compliance reads 5/7.
+    A mis-tap on − logs habit.rep_removed and returns the day to 7/8.
 
 **Skipping.**
 

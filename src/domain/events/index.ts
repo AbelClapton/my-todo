@@ -45,8 +45,12 @@ import {
   HabitCreatedSchema,
   HabitLinkedProtocolSchema,
   HabitMinimumChangedSchema,
+  HabitReassignedAreaSchema,
   HabitRenamedSchema,
+  HabitRepLoggedSchema,
+  HabitRepRemovedSchema,
   HabitSkippedSchema,
+  HabitTargetChangedSchema,
   HabitUnarchivedSchema,
   HabitUncheckedSchema,
   HabitUnlinkedProtocolSchema,
@@ -110,7 +114,7 @@ export * from './settings-key';
 
 /**
  * The full type list (`02-architecture/event-log.md`), in the doc's order:
- * 80 types across 11 domains. `attention` is not a domain — nudge telemetry is
+ * 86 types across 11 domains. `attention` is not a domain — nudge telemetry is
  * client-side only — and sync telemetry is not in the log either.
  *
  * **This array and `PAYLOAD_SCHEMAS` below are the registry.** There is no
@@ -150,10 +154,14 @@ export const EVENT_TYPES = [
   'habit.renamed',
   'habit.cadence_changed',
   'habit.minimum_changed',
+  'habit.target_changed',
+  'habit.reassigned_area',
   'habit.linked_protocol',
   'habit.unlinked_protocol',
   'habit.checked',
   'habit.unchecked',
+  'habit.rep_logged',
+  'habit.rep_removed',
   'habit.skipped',
   'habit.archived',
   'habit.unarchived',
@@ -248,10 +256,14 @@ export const PAYLOAD_SCHEMAS = {
   'habit.renamed': HabitRenamedSchema,
   'habit.cadence_changed': HabitCadenceChangedSchema,
   'habit.minimum_changed': HabitMinimumChangedSchema,
+  'habit.target_changed': HabitTargetChangedSchema,
+  'habit.reassigned_area': HabitReassignedAreaSchema,
   'habit.linked_protocol': HabitLinkedProtocolSchema,
   'habit.unlinked_protocol': HabitUnlinkedProtocolSchema,
   'habit.checked': HabitCheckedSchema,
   'habit.unchecked': HabitUncheckedSchema,
+  'habit.rep_logged': HabitRepLoggedSchema,
+  'habit.rep_removed': HabitRepRemovedSchema,
   'habit.skipped': HabitSkippedSchema,
   'habit.archived': HabitArchivedSchema,
   'habit.unarchived': HabitUnarchivedSchema,

@@ -1,16 +1,14 @@
-import { createFileRoute } from '@tanstack/react-router';
-
-import { HabitDetailScreen } from '@/ui/modes/habits/habit-detail-screen';
+import { Outlet, createFileRoute } from '@tanstack/react-router';
 
 /**
- * Habit detail, reached by tapping a habit's name in any scope
- * (`05-modules/habits.md` §Surfaces).
+ * The layout for one habit: the detail at `/habits/$habitId` and the form at
+ * `/habits/$habitId/edit` are siblings under it, so the path stays a hierarchy
+ * while each screen replaces the other rather than stacking.
  */
 export const Route = createFileRoute('/habits/$habitId')({
-  component: HabitDetailRoute,
+  component: HabitLayout,
 });
 
-function HabitDetailRoute() {
-  const { habitId } = Route.useParams();
-  return <HabitDetailScreen habitId={habitId} />;
+function HabitLayout() {
+  return <Outlet />;
 }

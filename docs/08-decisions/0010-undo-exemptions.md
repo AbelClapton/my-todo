@@ -56,6 +56,9 @@ delivered by exactly one of two mechanisms:
 - `habit.unchecked`
 - `habit.skipped`
 
+**Amended by ADR 0040:** the set also includes `habit.rep_logged` and
+`habit.rep_removed`, the two one-rep toggles of a counted habit.
+
 **Adding a type to this set requires a new ADR.** A general "toggles
 are exempt" rule is explicitly rejected, because any future flat
 action could be relabelled a toggle to escape the invariant.

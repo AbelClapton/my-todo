@@ -36,6 +36,8 @@ export type HabitRow = {
   readonly areaName: string;
   /** Today's logged state, or `null` when the cadence scheduled it and nothing was logged. */
   readonly outcome: LoggedComplianceState | null;
+  /** Today's reps for a counted habit; 0 for a binary one (ADR 0040). */
+  readonly count: number;
 };
 
 export type HabitGroup = {
@@ -84,12 +86,13 @@ function rowFor(
   tzOffsetMinutes: number,
   nameOf: (areaId: string) => string,
 ): HabitRow {
-  const logged = plan.habit.compliance.find((each) => each.day === today)?.state;
+  const entry = plan.habit.compliance.find((each) => each.day === today);
   return {
     plan,
     compliance: habitCompliance(plan, complianceWindow(today), tzOffsetMinutes),
     areaName: nameOf(plan.habit.area_id),
-    outcome: logged === undefined || logged === 'missed' ? null : logged,
+    outcome: entry === undefined || entry.state === 'missed' ? null : entry.state,
+    count: entry?.count ?? 0,
   };
 }
 
@@ -171,12 +174,13 @@ export function useHabits(historyWindow: HistoryWindowSpec = { days: 30 }): UseH
         .filter((plan) => plan.habit.state === 'active')
         .map((plan) => {
           const cells = complianceCells(plan, window, tzOffsetMinutes);
-          const logged = plan.habit.compliance.find((each) => each.day === today)?.state;
+          const entry = plan.habit.compliance.find((each) => each.day === today);
           return {
             plan,
             compliance: habitCompliance(plan, window, tzOffsetMinutes),
             areaName: nameOf(plan.habit.area_id),
-            outcome: logged === undefined || logged === 'missed' ? null : logged,
+            outcome: entry === undefined || entry.state === 'missed' ? null : entry.state,
+            count: entry?.count ?? 0,
             cells,
             label: cellsLabel(cells, window),
           };

@@ -8,6 +8,7 @@ import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
 
 import { useDayWrites } from '../calendar/use-day-writes';
+import { HabitStepper } from './habit-stepper';
 import { useHabits, type HabitRow } from './use-habits';
 
 /**
@@ -91,6 +92,24 @@ export function DailyObligationsCard() {
     }
   };
 
+  /** A counted habit's two buttons (ADR 0040); the last rep is the win. */
+  const addRep = (row: HabitRow) => {
+    const target = row.plan.habit.target;
+    if (!writes.canWrite || target === undefined || row.count >= target.count) {
+      return;
+    }
+    haptic(row.count + 1 === target.count ? 'completion' : 'mode-switch');
+    void writes.logHabitRep(row.plan.habit.id, today);
+  };
+
+  const removeRep = (row: HabitRow) => {
+    if (!writes.canWrite || row.count === 0) {
+      return;
+    }
+    haptic('mode-switch');
+    void writes.removeHabitRep(row.plan.habit.id, today);
+  };
+
   return (
     <section
       aria-label="Today's obligations"
@@ -112,12 +131,24 @@ export function DailyObligationsCard() {
       <ul className="flex flex-col">
         {todayRows.map((row) => (
           <li key={row.plan.habit.id} className="flex min-h-row-default items-center gap-space-3">
-            <ObligationCheckbox
-              row={row}
-              disabled={!writes.canWrite}
-              onTap={() => tap(row)}
-              onMinimum={() => check(row, 'minimum')}
-            />
+            {row.plan.habit.target === undefined ? (
+              <ObligationCheckbox
+                row={row}
+                disabled={!writes.canWrite}
+                onTap={() => tap(row)}
+                onMinimum={() => check(row, 'minimum')}
+              />
+            ) : (
+              <HabitStepper
+                name={row.plan.habit.name}
+                count={row.count}
+                target={row.plan.habit.target}
+                disabled={!writes.canWrite}
+                skipped={row.outcome === 'skipped'}
+                onAdd={() => addRep(row)}
+                onRemove={() => removeRep(row)}
+              />
+            )}
             <span className="min-w-0 flex-1 text-type-body text-text-primary">
               {row.plan.habit.name}
             </span>

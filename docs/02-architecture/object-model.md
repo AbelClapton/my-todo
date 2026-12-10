@@ -122,6 +122,8 @@ Field set:
       name: string,
       cadence: Cadence,          // see below
       minimum_viable?: string,   // display string for the floor
+      target?: { count: number,  // reps that complete one scheduled day
+                 unit?: string }, // the noun for one rep, e.g. 'cups'
       area_id: AreaId,
       protocol_id?: ProtocolId,  // set when part of a protocol
       state: 'active' | 'archived',

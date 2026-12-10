@@ -19,6 +19,8 @@ export function isLocalOnlyByDefault(type: EventType): boolean {
     type === 'protocol.metric_logged' ||
     type === 'habit.checked' ||
     type === 'habit.unchecked' ||
+    type === 'habit.rep_logged' ||
+    type === 'habit.rep_removed' ||
     type === 'habit.skipped'
   );
 }

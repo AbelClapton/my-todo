@@ -16,11 +16,13 @@ import { applyHabitEntry, type HabitPlan } from './habit-fold';
  *
  * - A streak counts **scheduled** days with a full, minimum or repair entry.
  *   Skips are excluded and do not break it — *"Skipping is not failing"* — and a
- *   missed scheduled day does break it.
+ *   missed or **partial** scheduled day does break it (ADR 0040: a day short of
+ *   its target is not compliance).
  * - **Today is still in progress.** A scheduled day with nothing logged yet is
  *   not a broken streak until the Day ends (ADR 0027), so the walk starts at the
- *   previous scheduled day when today has no entry. Otherwise every streak would
- *   read zero each morning.
+ *   previous scheduled day when today has no entry. A partial day today is also
+ *   still in progress, for the same reason. Otherwise every streak would read zero
+ *   each morning.
  */
 export type HabitStreakParams = {
   readonly habit_id: string;
@@ -52,13 +54,16 @@ function streaksFrom(
   cells: readonly ComplianceCell[],
   today: DateString,
 ): { readonly current: number; readonly longest: number } {
+  const incomplete = (state: ComplianceCell['state']): boolean =>
+    state === 'missed' || state === 'partial';
+
   let longest = 0;
   let run = 0;
   for (const cell of cells) {
     if (cell.state === 'skipped') {
       continue;
     }
-    if (cell.state === 'missed') {
+    if (incomplete(cell.state)) {
       run = 0;
       continue;
     }
@@ -68,7 +73,7 @@ function streaksFrom(
 
   let index = cells.length - 1;
   const last = cells[index];
-  if (last !== undefined && last.day === today && last.state === 'missed') {
+  if (last !== undefined && last.day === today && incomplete(last.state)) {
     index -= 1;
   }
 
@@ -81,7 +86,7 @@ function streaksFrom(
     if (cell.state === 'skipped') {
       continue;
     }
-    if (cell.state === 'missed') {
+    if (incomplete(cell.state)) {
       break;
     }
     current += 1;

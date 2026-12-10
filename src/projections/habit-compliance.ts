@@ -37,6 +37,7 @@ export type HabitCompliance = {
   readonly full: number;
   readonly minimum: number;
   readonly repair: number;
+  readonly partial: number;
   readonly skipped: number;
   readonly missed: number;
   /** The window's scheduled days, which is the denominator a row prints. */
@@ -87,21 +88,25 @@ export function habitCompliance(
 ): HabitCompliance {
   const { habit } = plan;
   const createdAt = localDayOf(plan.created_at, tzOffsetMinutes);
-  const inWindow = habit.compliance.filter((entry) => entry.day >= window.from && entry.day <= window.to);
+  const inWindow = habit.compliance.filter(
+    (entry) => entry.day >= window.from && entry.day <= window.to,
+  );
   const count = (state: string): number => inWindow.filter((entry) => entry.state === state).length;
 
   const full = count('done_full');
   const minimum = count('done_minimum');
   const repair = count('done_repair');
+  const partial = count('partial');
   const skipped = count('skipped');
   const scheduled = scheduledDays(habit.cadence, createdAt, window);
 
   // A check can land on a day the cadence did not schedule (capture, the Day
   // view before a cadence's first due day). Scheduled is the denominator, so the
-  // derived count floors at zero rather than going negative.
-  const missed = Math.max(0, scheduled - (full + minimum + repair + skipped));
+  // derived count floors at zero rather than going negative. A partial day has
+  // an entry and is not a miss, but it is not compliance either (ADR 0040).
+  const missed = Math.max(0, scheduled - (full + minimum + repair + partial + skipped));
 
-  return { habit_id: habit.id, full, minimum, repair, skipped, missed, scheduled };
+  return { habit_id: habit.id, full, minimum, repair, partial, skipped, missed, scheduled };
 }
 
 export function computeHabitCompliance(
@@ -116,6 +121,7 @@ export function computeHabitCompliance(
       full: 0,
       minimum: 0,
       repair: 0,
+      partial: 0,
       skipped: 0,
       missed: 0,
       scheduled: 0,

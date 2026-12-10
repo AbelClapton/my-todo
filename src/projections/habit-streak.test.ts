@@ -104,6 +104,38 @@ describe('habit_streak', () => {
     expect(streak.longest).toBe(1);
   });
 
+  it('breaks on a partial scheduled day', () => {
+    const streak = habitStreakFor(
+      plan([
+        { day: '2026-09-26', state: 'done_full' },
+        { day: '2026-09-27', state: 'partial' },
+        { day: '2026-09-28', state: 'done_full' },
+      ]),
+      TODAY,
+      0,
+    );
+
+    // A day short of its target is not compliance, so it does not join the run
+    // and it does not carry it across either (ADR 0040).
+    expect(streak.current).toBe(1);
+    expect(streak.longest).toBe(1);
+  });
+
+  it('leaves today partial pending rather than reading a broken streak', () => {
+    const streak = habitStreakFor(
+      plan([
+        { day: '2026-09-26', state: 'done_full' },
+        { day: '2026-09-27', state: 'done_full' },
+        { day: '2026-09-28', state: 'partial' },
+      ]),
+      TODAY,
+      0,
+    );
+
+    expect(streak.current).toBe(2);
+    expect(streak.longest).toBe(2);
+  });
+
   it('reports zeros for a habit the log has never seen', async () => {
     const log = createTestLog();
     expect(computeHabitStreak(log.entries(), { habit_id: taskIdFor(99), today: TODAY })).toEqual({

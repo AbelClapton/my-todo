@@ -1,21 +1,37 @@
 import { Link } from '@tanstack/react-router';
-import { Check } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Check, Plus } from 'lucide-react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 
 import type { DateString } from '@/domain/ids';
 
-import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { CaptureField, useCaptureReveal } from '@/ui/components/capture-field';
 import { DRAG_SLOP_PX } from '@/ui/components/swipe';
 import { SwipeSurface } from '@/ui/components/swipe-surface';
+import { EmptyState as EmptyStatePanel } from '@/ui/components/empty-state';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
+import { ThemeToggle } from '@/ui/components/theme-toggle';
+import { Button } from '@/ui/components/ui/button';
+import { Input } from '@/ui/components/ui/input';
+import { SegmentedControl } from '@/ui/components/ui/segmented-control';
 import { TOAST_HOLDS, Toast } from '@/ui/components/toast';
 import { useCaptureNote } from '@/ui/data/use-capture-note';
 import { useLog } from '@/ui/data/use-log';
 import { haptic } from '@/ui/haptics';
 import { iconSize } from '@/ui/tokens';
 
-import { cadenceLabel } from './habits';
+import { formatDay } from '@/ui/format';
+import { habitMetaLabel } from './habits';
 import { ComplianceStrip } from './compliance-strip';
+import { HabitStepper } from './habit-stepper';
 import { useHabits, type HabitGroup, type HabitRow, type HistoryRow } from './use-habits';
 
 /**
@@ -98,6 +114,32 @@ export function HabitsMode({
     });
   };
 
+  /** One rep of a counted habit (ADR 0040). The target's last rep is the win. */
+  const addRep = (row: HabitRow): void => {
+    const target = row.plan.habit.target;
+    if (target === undefined || row.count >= target.count) {
+      return;
+    }
+    haptic(row.count + 1 === target.count ? 'completion' : 'mode-switch');
+    void append({
+      type: 'habit.rep_logged',
+      actor: { type: 'user' },
+      payload: { habit_id: row.plan.habit.id, day: today },
+    });
+  };
+
+  const removeRep = (row: HabitRow): void => {
+    if (row.count === 0) {
+      return;
+    }
+    haptic('mode-switch');
+    void append({
+      type: 'habit.rep_removed',
+      actor: { type: 'user' },
+      payload: { habit_id: row.plan.habit.id, day: today },
+    });
+  };
+
   /**
    * The checkbox's own meaning, shared by a tap and a right swipe: an empty or
    * skipped day is checked full; a checked day is unchecked. The skip case is
@@ -113,43 +155,33 @@ export function HabitsMode({
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <header className="flex flex-col gap-space-3">
-        <div className="flex items-center justify-between gap-space-3">
-          <h1 className="text-type-title-1 text-text-primary">Habits</h1>
-          <Link
-            to="/habits/new"
-            aria-label="New habit"
-            className={`flex min-h-touch-min items-center justify-center rounded-md border border-border-default px-space-4 text-type-subhead text-text-primary ${FOCUS_RING}`}
-          >
-            +
-          </Link>
-        </div>
-
-        <div role="group" aria-label="Scope" className="flex gap-space-1">
-          {(
-            [
-              { key: 'today', label: 'Today' },
-              { key: 'all', label: 'All' },
-              { key: 'history', label: 'History' },
-            ] as const
-          ).map((option) => (
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={scope === option.key}
-              onClick={() => onScopeChange(option.key)}
-              className={`min-h-control-md flex-1 rounded-md border px-space-3 text-type-subhead ${FOCUS_RING} ${
-                scope === option.key
-                  ? 'border-accent-default bg-accent-subtle text-accent-text'
-                  : 'border-border-default text-text-secondary'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </header>
+    <Screen width="wide">
+      <ModeHeader
+        title="Habits"
+        subtitle={formatDay(today)}
+        trailing={
+          <>
+            <Button asChild variant="secondary" size="sm">
+              <Link to="/habits/new" aria-label="New habit">
+                <Plus size={iconSize['icon-sm']} aria-hidden />
+              </Link>
+            </Button>
+            <ThemeToggle />
+          </>
+        }
+        center={
+          <SegmentedControl
+            aria-label="Scope"
+            value={scope}
+            onValueChange={onScopeChange}
+            options={[
+              { value: 'today', label: 'Today' },
+              { value: 'all', label: 'All' },
+              { value: 'history', label: 'History' },
+            ]}
+          />
+        }
+      />
 
       {capture.open ? (
         <CaptureField
@@ -171,6 +203,8 @@ export function HabitsMode({
             onTap={tap}
             onMinimum={(row) => check(row, 'minimum')}
             onSkip={skip}
+            onAddRep={addRep}
+            onRemoveRep={removeRep}
           />
         ) : null}
 
@@ -205,7 +239,7 @@ export function HabitsMode({
           onDismiss={noteCapture.dismissCaptured}
         />
       ) : null}
-    </main>
+    </Screen>
   );
 }
 
@@ -215,12 +249,16 @@ function TodayScope({
   onTap,
   onMinimum,
   onSkip,
+  onAddRep,
+  onRemoveRep,
 }: {
   readonly rows: readonly HabitRow[];
   readonly canWrite: boolean;
   readonly onTap: (row: HabitRow) => void;
   readonly onMinimum: (row: HabitRow) => void;
   readonly onSkip: (row: HabitRow) => void;
+  readonly onAddRep: (row: HabitRow) => void;
+  readonly onRemoveRep: (row: HabitRow) => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -232,18 +270,31 @@ function TodayScope({
   }
 
   return (
-    <ul className="flex flex-col">
-      {rows.map((row) => (
-        <TodayRow
-          key={row.plan.habit.id}
-          row={row}
-          canWrite={canWrite}
-          onTap={() => onTap(row)}
-          onMinimum={() => onMinimum(row)}
-          onSkip={() => onSkip(row)}
-        />
-      ))}
-    </ul>
+    <div className="flex flex-col gap-space-4">
+      <SectionHeader
+        index="01"
+        title="Due today"
+        aside={
+          <span className="font-mono text-type-caption tabular-nums text-text-secondary">
+            {rows.length} due
+          </span>
+        }
+      />
+      <ul className="flex flex-col">
+        {rows.map((row) => (
+          <TodayRow
+            key={row.plan.habit.id}
+            row={row}
+            canWrite={canWrite}
+            onTap={() => onTap(row)}
+            onMinimum={() => onMinimum(row)}
+            onSkip={() => onSkip(row)}
+            onAddRep={() => onAddRep(row)}
+            onRemoveRep={() => onRemoveRep(row)}
+          />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -260,8 +311,12 @@ function AllScope({ groups }: { readonly groups: readonly HabitGroup[] }) {
   return (
     <div className="flex flex-col gap-space-7">
       {groups.map((group) => (
-        <section key={group.areaId} aria-label={group.areaName} className="flex flex-col gap-space-2">
-          <h2 className="text-type-title-3 text-text-primary">{group.areaName}</h2>
+        <section
+          key={group.areaId}
+          aria-label={group.areaName}
+          className="flex flex-col gap-space-2"
+        >
+          <SectionHeader title={group.areaName} />
           <ul className="flex flex-col">
             {group.rows.map((row) => (
               <AllRow key={row.plan.habit.id} row={row} />
@@ -295,62 +350,71 @@ function HistoryScope({
   readonly onTo: (day: DateString | '') => void;
 }) {
   if (rows.length === 0) {
-    return <EmptyState headline="Nothing to show." detail="This fills in as you check the habit off." />;
+    return (
+      <EmptyState headline="Nothing to show." detail="This fills in as you check the habit off." />
+    );
   }
 
   return (
     <div className="flex flex-col gap-space-4">
-      <div role="group" aria-label="Window" className="flex gap-space-1">
-        {([7, 30, 90] as const).map((days) => (
-          <button
-            key={days}
-            type="button"
-            aria-pressed={!customOn && windowLength === days}
-            onClick={() => onWindowLength(days)}
-            className={`min-h-control-md flex-1 rounded-md border px-space-2 text-type-subhead ${FOCUS_RING} ${
-              !customOn && windowLength === days
-                ? 'border-accent-default bg-accent-subtle text-accent-text'
-                : 'border-border-default text-text-secondary'
-            }`}
-          >
-            {days} days
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={customOn}
-          onClick={onCustom}
-          className={`min-h-control-md flex-1 rounded-md border px-space-2 text-type-subhead ${FOCUS_RING} ${
-            customOn
-              ? 'border-accent-default bg-accent-subtle text-accent-text'
-              : 'border-border-default text-text-secondary'
-          }`}
-        >
-          Custom
-        </button>
+      <div role="group" aria-label="Window" className="flex flex-wrap items-center gap-space-2">
+        {(
+          [
+            { value: '7', label: '7 days' },
+            { value: '30', label: '30 days' },
+            { value: '90', label: '90 days' },
+            { value: 'custom', label: 'Custom' },
+          ] as const
+        ).map((option) => {
+          const selected = option.value === 'custom' ? customOn : !customOn && String(windowLength) === option.value;
+          return (
+            <Button
+              key={option.value}
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-pressed={selected}
+              onClick={() => {
+                if (option.value === 'custom') {
+                  onCustom();
+                  return;
+                }
+                onWindowLength(Number(option.value) as WindowLength);
+              }}
+              className={
+                selected
+                  ? 'border-accent-default bg-accent-subtle text-accent-text'
+                  : undefined
+              }
+            >
+              {option.label}
+            </Button>
+          );
+        })}
       </div>
 
       {customOn ? (
         <div className="flex gap-space-3">
-          <input
+          <Input
             type="date"
             aria-label="From"
             value={customFrom}
             max={customTo === '' ? undefined : customTo}
             onChange={(event) => onFrom(event.target.value as DateString | '')}
-            className={`h-control-lg flex-1 rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+            className="h-control-lg flex-1"
           />
-          <input
+          <Input
             type="date"
             aria-label="To"
             value={customTo}
             min={customFrom === '' ? undefined : customFrom}
             onChange={(event) => onTo(event.target.value as DateString | '')}
-            className={`h-control-lg flex-1 rounded-md border border-border-default bg-bg-sunken px-space-4 text-type-body text-text-primary ${FOCUS_RING}`}
+            className="h-control-lg flex-1"
           />
         </div>
       ) : null}
 
+      <SectionHeader title="Habits" />
       <ul className="flex flex-col">
         {rows.map((row) => (
           <HistoryRowItem key={row.plan.habit.id} row={row} />
@@ -362,16 +426,15 @@ function HistoryScope({
 
 function EmptyState({ headline, detail }: { readonly headline: string; readonly detail: string }) {
   return (
-    <section className="flex flex-col items-start gap-space-2">
-      <h2 className="text-type-title-3 text-text-primary">{headline}</h2>
-      <p className="text-type-body text-text-secondary">{detail}</p>
-      <Link
-        to="/habits/new"
-        className={`rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-      >
-        Add a habit
-      </Link>
-    </section>
+    <EmptyStatePanel
+      headline={headline}
+      detail={detail}
+      action={
+        <Button asChild variant="primary">
+          <Link to="/habits/new">Add a habit</Link>
+        </Button>
+      }
+    />
   );
 }
 
@@ -380,7 +443,7 @@ function HistoryRowItem({ row }: { readonly row: HistoryRow }) {
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
 
   return (
-    <li className="flex flex-col gap-space-2 py-space-3">
+    <li className="flex flex-col gap-space-2 border-b border-border-subtle py-space-3 last:border-b-0">
       <div className="flex items-baseline gap-space-3">
         <Link
           to="/habits/$habitId"
@@ -394,7 +457,7 @@ function HistoryRowItem({ row }: { readonly row: HistoryRow }) {
         </span>
       </div>
       <span className="text-type-footnote text-text-secondary">
-        {cadenceLabel(habit.cadence)} · {row.areaName}
+        {habitMetaLabel(habit.cadence, row.areaName, habit.target, habit.minimum_viable)}
       </span>
       <ComplianceStrip cells={row.cells} label={row.label} />
     </li>
@@ -407,7 +470,7 @@ function AllRow({ row }: { readonly row: HabitRow }) {
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
 
   return (
-    <li className="flex min-h-row-default items-center gap-space-3">
+    <li className="flex min-h-row-default items-center gap-space-3 border-b border-border-subtle px-space-2 last:border-b-0 hover:bg-surface-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
           to="/habits/$habitId"
@@ -417,8 +480,7 @@ function AllRow({ row }: { readonly row: HabitRow }) {
           {habit.name}
         </Link>
         <span className="text-type-footnote text-text-secondary">
-          {cadenceLabel(habit.cadence)} · {row.areaName}
-          {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
+          {habitMetaLabel(habit.cadence, row.areaName, habit.target, habit.minimum_viable)}
         </span>
       </div>
       <span className="shrink-0 text-type-footnote tabular-nums text-text-secondary">
@@ -434,14 +496,20 @@ function TodayRow({
   onTap,
   onMinimum,
   onSkip,
+  onAddRep,
+  onRemoveRep,
 }: {
   readonly row: HabitRow;
   readonly canWrite: boolean;
   readonly onTap: () => void;
   readonly onMinimum: () => void;
   readonly onSkip: () => void;
+  readonly onAddRep: () => void;
+  readonly onRemoveRep: () => void;
 }) {
   const { habit } = row.plan;
+  const target = habit.target;
+  const isCounted = target !== undefined;
   const [held, setHeld] = useState(false);
   const holdTimer = useRef<number | undefined>(undefined);
   const origin = useRef<{ readonly x: number; readonly y: number } | null>(null);
@@ -492,8 +560,9 @@ function TodayRow({
   /**
    * The keyboard equivalents are the gesture's (`gesture-vocabulary.md`
    * §Keyboard equivalents): the direction's own key, `E` for check and `D` for
-   * skip. `Cmd+Enter` is the keyboard form of the checkbox's hold, so it records
-   * minimum rather than opening anything.
+   * skip. On a counted habit `E` is one more rep, because the checkbox's tap is
+   * the stepper's plus (ADR 0040). `Cmd+Enter` is the keyboard form of the
+   * checkbox's hold, so it records minimum rather than opening anything.
    */
   const handleRowKeyDown = (event: KeyboardEvent<HTMLLIElement>): void => {
     if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -502,7 +571,11 @@ function TodayRow({
     const key = event.key.toLowerCase();
     if (key === 'e') {
       event.preventDefault();
-      onTap();
+      if (target === undefined) {
+        onTap();
+      } else if (row.count < target.count) {
+        onAddRep();
+      }
     } else if (key === 'd') {
       event.preventDefault();
       onSkip();
@@ -516,65 +589,82 @@ function TodayRow({
   const completed = row.compliance.full + row.compliance.minimum + row.compliance.repair;
 
   return (
-    <li className="relative" onKeyDown={handleRowKeyDown}>
+    <li
+      className="relative border-b border-border-subtle last:border-b-0"
+      onKeyDown={handleRowKeyDown}
+    >
       <SwipeSurface
         variant="habit"
-        onSwipeRight={onTap}
+        onSwipeRight={isCounted ? onAddRep : onTap}
         onSwipeLeft={onSkip}
         disabled={!canWrite}
       >
         <div className="flex min-h-row-default items-center gap-space-3">
-          <button
-            type="button"
-            aria-pressed={done}
-            aria-label={
-              done ? `Uncheck ${habit.name}${isMinimum ? ' (minimum)' : ''}` : `Check ${habit.name}`
-            }
-            disabled={!canWrite}
-            onPointerDown={startHold}
-            onPointerMove={moveHold}
-            onPointerUp={cancelHold}
-            onPointerLeave={cancelHold}
-            onPointerCancel={cancelHold}
-            onContextMenu={(event) => {
-              // A touch hold also raises the browser's own menu on some
-              // platforms; the gesture is ours, not the browser's.
-              event.preventDefault();
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          {isCounted ? (
+            <HabitStepper
+              name={habit.name}
+              count={row.count}
+              target={target}
+              disabled={!canWrite}
+              skipped={skipped}
+              onAdd={onAddRep}
+              onRemove={onRemoveRep}
+            />
+          ) : (
+            <button
+              type="button"
+              aria-pressed={done}
+              aria-label={
+                done
+                  ? `Uncheck ${habit.name}${isMinimum ? ' (minimum)' : ''}`
+                  : `Check ${habit.name}`
+              }
+              disabled={!canWrite}
+              onPointerDown={startHold}
+              onPointerMove={moveHold}
+              onPointerUp={cancelHold}
+              onPointerLeave={cancelHold}
+              onPointerCancel={cancelHold}
+              onContextMenu={(event) => {
+                // A touch hold also raises the browser's own menu on some
+                // platforms; the gesture is ours, not the browser's.
                 event.preventDefault();
-                onMinimum();
-              }
-            }}
-            onClick={() => {
-              // A long press is not a tap: the hold already recorded minimum,
-              // and the click that follows the release must not toggle it away.
-              if (longPressed.current) {
-                longPressed.current = false;
-                return;
-              }
-              onTap();
-            }}
-            className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
-          >
-            <span
-              aria-hidden
-              style={held ? { transform: 'scale(0.97)' } : undefined}
-              className={[
-                'flex h-control-xs w-control-xs items-center justify-center rounded-sm border transition-transform duration-duration-instant',
-                skipped
-                  ? 'border-border-default bg-surface-3'
-                  : done
-                    ? 'border-accent-default bg-accent-default text-on-fill'
-                    : 'border-border-strong bg-surface-1',
-                isMinimum ? 'border-b-2 border-b-success-default' : '',
-              ].join(' ')}
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                  event.preventDefault();
+                  onMinimum();
+                }
+              }}
+              onClick={() => {
+                // A long press is not a tap: the hold already recorded minimum,
+                // and the click that follows the release must not toggle it away.
+                if (longPressed.current) {
+                  longPressed.current = false;
+                  return;
+                }
+                onTap();
+              }}
+              className="flex min-h-touch-min min-w-touch-min shrink-0 items-center justify-center"
             >
-              {done ? <Check size={iconSize['icon-xs']} /> : null}
-              {skipped ? <span className="h-px w-space-3 bg-text-secondary" /> : null}
-            </span>
-          </button>
+              <span
+                aria-hidden
+                style={held ? { transform: 'scale(0.97)' } : undefined}
+                className={[
+                  'flex h-control-xs w-control-xs items-center justify-center rounded-sm border transition-transform duration-duration-instant',
+                  skipped
+                    ? 'border-border-default bg-surface-3'
+                    : done
+                      ? 'border-accent-default bg-accent-default text-on-fill'
+                      : 'border-border-strong bg-surface-1',
+                  isMinimum ? 'border-b-2 border-b-success-default' : '',
+                ].join(' ')}
+              >
+                {done ? <Check size={iconSize['icon-xs']} /> : null}
+                {skipped ? <span className="h-px w-space-3 bg-text-secondary" /> : null}
+              </span>
+            </button>
+          )}
 
           <div className="flex min-w-0 flex-1 flex-col">
             <Link
@@ -585,8 +675,7 @@ function TodayRow({
               {habit.name}
             </Link>
             <span className="text-type-footnote text-text-secondary">
-              {cadenceLabel(habit.cadence)} · {row.areaName}
-              {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
+              {habitMetaLabel(habit.cadence, row.areaName, habit.target, habit.minimum_viable)}
             </span>
           </div>
 

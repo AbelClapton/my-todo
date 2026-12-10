@@ -1,11 +1,16 @@
 import { Link } from '@tanstack/react-router';
+import { ChevronLeft } from 'lucide-react';
 
-import { FOCUS_RING } from '@/ui/components/focus-ring';
+import { ModeHeader } from '@/ui/components/mode-header';
+import { Screen } from '@/ui/components/screen';
+import { SectionHeader } from '@/ui/components/section-header';
+import { Button } from '@/ui/components/ui/button';
 import { useLog } from '@/ui/data/use-log';
 import { NotesSection } from '@/ui/modes/notes/note-preview';
 import { useNotesFor } from '@/ui/modes/notes/use-notes';
+import { iconSize } from '@/ui/tokens';
 
-import { cadenceLabel } from './habits';
+import { habitMetaLabel } from './habits';
 import { ComplianceStrip } from './compliance-strip';
 import { useHabitDetail } from './use-habits';
 
@@ -36,31 +41,48 @@ export function HabitDetailScreen({ habitId }: { readonly habitId: string }) {
   const done = counts.full + counts.minimum + counts.repair;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
-      <div className="flex flex-col gap-space-2">
-        <h1 className="text-type-title-1 text-text-primary">{habit.name}</h1>
-        <p className="text-type-body text-text-secondary">
-          {cadenceLabel(habit.cadence)} · {detail.areaName}
-          {habit.minimum_viable === undefined ? null : ` · ${habit.minimum_viable}`}
-        </p>
-      </div>
+    <Screen>
+      <ModeHeader
+        title={habit.name}
+        leading={
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/habits" aria-label="Back to habits">
+              <ChevronLeft size={iconSize['icon-md']} aria-hidden />
+            </Link>
+          </Button>
+        }
+        trailing={
+          <Button asChild variant="secondary" size="sm">
+            <Link to="/habits/$habitId/edit" params={{ habitId: habit.id }}>
+              Edit habit
+            </Link>
+          </Button>
+        }
+      />
+
+      <p className="text-type-body text-text-secondary">
+        {habitMetaLabel(habit.cadence, detail.areaName, habit.target, habit.minimum_viable)}
+      </p>
 
       <section aria-label="Compliance" className="flex flex-col gap-space-2">
-        <div className="flex items-baseline justify-between gap-space-3">
-          <h2 className="text-type-title-3 text-text-primary">Last 28 days</h2>
-          <span className="text-type-body tabular-nums text-text-primary">
-            {done}/{counts.scheduled}
-          </span>
-        </div>
+        <SectionHeader
+          index="01"
+          title="Last 28 days"
+          aside={
+            <span className="text-type-body tabular-nums text-text-primary">
+              {done}/{counts.scheduled}
+            </span>
+          }
+        />
         <p className="text-type-footnote text-text-secondary">
           {counts.full} full · {counts.minimum} minimum · {counts.repair} repair · {counts.skipped}{' '}
-          skip · {counts.missed} missed
+          skip · {counts.missed} missed · {counts.partial} partial
         </p>
         <ComplianceStrip cells={detail.cells} label={detail.label} />
       </section>
 
       <section aria-label="Streaks" className="flex flex-col gap-space-2">
-        <h2 className="text-type-title-3 text-text-primary">Streaks</h2>
+        <SectionHeader index="02" title="Streaks" />
         <dl className="flex gap-space-7">
           <div className="flex flex-col">
             <dt className="text-type-footnote text-text-secondary">Current</dt>
@@ -78,28 +100,18 @@ export function HabitDetailScreen({ habitId }: { readonly habitId: string }) {
       </section>
 
       <NotesSection target={{ type: 'habit', id: habit.id }} notes={notes} />
-
-      <Link
-        to="/habits"
-        className={`self-start rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-      >
-        Back to habits
-      </Link>
-    </main>
+    </Screen>
   );
 }
 
-function MissingHabit() {
+export function MissingHabit() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-space-7 px-space-5 py-space-8">
+    <Screen>
       <h1 className="text-type-title-1 text-text-primary">Habit not found</h1>
       <p className="text-type-body text-text-secondary">This habit is not in the log.</p>
-      <Link
-        to="/habits"
-        className={`self-start rounded-md text-type-subhead text-accent-text ${FOCUS_RING}`}
-      >
-        Back to habits
-      </Link>
-    </main>
+      <Button asChild variant="link" size="sm" className="self-start">
+        <Link to="/habits">Back to habits</Link>
+      </Button>
+    </Screen>
   );
 }

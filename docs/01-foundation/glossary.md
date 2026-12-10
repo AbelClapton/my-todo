@@ -52,9 +52,11 @@ document store; it is a body of text attached to exactly one thing.
 
 **Habit** — anything with a recurrence and a compliance state. A
 Habit has a `cadence` (daily, weekly, custom), an optional
-`minimum_viable` version, an optional parent Protocol, and a
-compliance history. A Habit is not a Task; it recurs. It is not
-completed once; it is complied-with repeatedly.
+`minimum_viable` version, an optional `target` — the reps that
+complete one scheduled day, for habits like "8 cups of water" — an
+optional parent Protocol, and a compliance history. A Habit is not a
+Task; it recurs. It is not completed once; it is complied-with
+repeatedly.
 
 ### The four layers
 

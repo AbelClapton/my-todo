@@ -5,7 +5,18 @@ import type { DateString } from '@/domain/ids';
 import { INBOX_AREA_ID } from '@/domain/layers/area';
 import type { HabitPlan } from '@/projections/habit-fold';
 
-import { cadenceLabel, cellsLabel, complianceWindow, habitIsDue, windowOf } from './habits';
+import {
+  cadenceLabel,
+  cellsLabel,
+  complianceWindow,
+  habitIsDue,
+  habitMetaLabel,
+  progressLabel,
+  targetFromInput,
+  targetLabel,
+  targetsEqual,
+  windowOf,
+} from './habits';
 
 function plan(overrides: Partial<Habit> = {}, createdAt = '2026-09-01T09:00:00.000Z'): HabitPlan {
   const habit: Habit = {
@@ -75,7 +86,41 @@ describe('cellsLabel', () => {
       { day: '2026-09-28' as DateString, state: 'skipped' as const },
     ];
     expect(cellsLabel(cells, windowOf(7, TODAY))).toBe(
-      '2026-09-22 to 2026-09-28: 2 scheduled days, 1 done, 1 skipped, 0 missed.',
+      '2026-09-22 to 2026-09-28: 2 scheduled days, 1 done, 1 skipped, 0 missed, 0 partial.',
     );
+  });
+
+  it('names a counted habit’s target and merges it into the metadata line', () => {
+    expect(targetLabel({ count: 8, unit: 'cups' })).toBe('8 cups');
+    expect(targetLabel({ count: 2 })).toBe('2 times');
+    expect(progressLabel(3, { count: 8, unit: 'cups' })).toBe('3/8');
+    expect(habitMetaLabel({ type: 'daily' }, 'Health', { count: 8, unit: 'cups' }, '1 cup')).toBe(
+      'Daily · Health · 8 cups · 1 cup',
+    );
+    expect(habitMetaLabel({ type: 'daily' }, 'Inbox', undefined, '1 minute')).toBe(
+      'Daily · Inbox · 1 minute',
+    );
+  });
+});
+
+describe('target inputs', () => {
+  it('reads a count and unit, and treats two blanks as no target', () => {
+    expect(targetFromInput('8', 'cups')).toEqual({ count: 8, unit: 'cups' });
+    expect(targetFromInput(' 2 ', '')).toEqual({ count: 2 });
+    expect(targetFromInput('', '')).toBeUndefined();
+  });
+
+  it('refuses a unit without a count and a count outside the range', () => {
+    expect(targetFromInput('', 'cups')).toBeNull();
+    expect(targetFromInput('0', '')).toBeNull();
+    expect(targetFromInput('100', '')).toBeNull();
+    expect(targetFromInput('1.5', '')).toBeNull();
+  });
+
+  it('compares targets including the absent one', () => {
+    expect(targetsEqual({ count: 8, unit: 'cups' }, { count: 8, unit: 'cups' })).toBe(true);
+    expect(targetsEqual({ count: 8 }, { count: 8, unit: 'cups' })).toBe(false);
+    expect(targetsEqual(undefined, undefined)).toBe(true);
+    expect(targetsEqual({ count: 8 }, undefined)).toBe(false);
   });
 });

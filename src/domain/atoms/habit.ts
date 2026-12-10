@@ -1,4 +1,4 @@
-import type { Cadence, HabitCheckVersion } from '../events/habit';
+import type { Cadence, HabitCheckVersion, HabitTarget } from '../events/habit';
 import type { DateString } from '../ids';
 
 /**
@@ -7,14 +7,18 @@ import type { DateString } from '../ids';
  */
 
 /**
- * Five compliance states, of which **four are logged**. `'missed'` is derived —
- * a scheduled day with no entry — and is never a log entry.
+ * Six compliance states, of which **five are logged**. `'missed'` is derived —
+ * a scheduled day with no entry — and is never a log entry. `'partial'` is the
+ * state of a counted habit (ADR 0040) whose day has some, but not all, reps.
  */
-export type ComplianceState = 'done_full' | 'done_minimum' | 'done_repair' | 'skipped' | 'missed';
+export type ComplianceState =
+  'done_full' | 'done_minimum' | 'done_repair' | 'partial' | 'skipped' | 'missed';
 
 export type ComplianceEntry = {
   readonly day: DateString;
   readonly state: ComplianceState;
+  /** A counted habit's reps on this day; absent for a binary check. */
+  readonly count?: number;
 };
 
 /** The logged half: what a check or a skip produced. */
@@ -29,6 +33,8 @@ export type Habit = {
   readonly cadence: Cadence;
   /** A display string for the floor, not a number of minutes. */
   readonly minimum_viable?: string;
+  /** Reps that make one scheduled day complete (ADR 0040). */
+  readonly target?: HabitTarget;
   readonly area_id: string;
   /** Set when the habit is part of a protocol. */
   readonly protocol_id?: string;

@@ -1,6 +1,6 @@
 import { cadenceSchedules } from '@/domain/cadence';
 import { addDays, localDayOf } from '@/domain/day';
-import type { Cadence, Weekday } from '@/domain/events/habit';
+import type { Cadence, HabitTarget, Weekday } from '@/domain/events/habit';
 import type { DateString } from '@/domain/ids';
 
 import type { ComplianceWindow } from '@/projections/habit-compliance';
@@ -48,9 +48,65 @@ export function cadenceLabel(cadence: Cadence): string {
   }
 }
 
+/** A target as a person reads it: `8 cups`, or `8 times` with no unit. */
+export function targetLabel(target: HabitTarget): string {
+  return target.unit === undefined ? `${target.count} times` : `${target.count} ${target.unit}`;
+}
+
+/** The stepper's own progress: `3/8`. */
+export function progressLabel(count: number, target: HabitTarget): string {
+  return `${count}/${target.count}`;
+}
+
+/**
+ * Parses the form's two target inputs. `undefined` is "no target" — a plain
+ * check; `null` is an invalid entry, so a unit without a count cannot silently
+ * create a binary habit (ADR 0040).
+ */
+export function targetFromInput(
+  countText: string,
+  unitText: string,
+): HabitTarget | null | undefined {
+  const count = countText.trim();
+  const unit = unitText.trim();
+  if (count === '') {
+    return unit === '' ? undefined : null;
+  }
+  const parsed = Number(count);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 99) {
+    return null;
+  }
+  return { count: parsed, ...(unit === '' ? {} : { unit }) };
+}
+
+/** Whether two targets say the same thing, including a missing one. */
+export function targetsEqual(a: HabitTarget | undefined, b: HabitTarget | undefined): boolean {
+  if (a === undefined || b === undefined) {
+    return a === b;
+  }
+  return a.count === b.count && a.unit === b.unit;
+}
+
+/**
+ * The row's metadata line, in the doc's order: `Cadence · Area · target ·
+ * minimum`, with the optional parts left out when absent.
+ */
+export function habitMetaLabel(
+  cadence: Cadence,
+  areaName: string,
+  target?: HabitTarget,
+  minimumViable?: string,
+): string {
+  return [
+    cadenceLabel(cadence),
+    areaName,
+    ...(target === undefined ? [] : [targetLabel(target)]),
+    ...(minimumViable === undefined ? [] : [minimumViable]),
+  ].join(' · ');
+}
+
 /** The row's denominator: the last 28 days, ending on the Day being read. */
 export const COMPLIANCE_WINDOW_DAYS = 28;
-
 export function complianceWindow(today: DateString): ComplianceWindow {
   return { from: addDays(today, -(COMPLIANCE_WINDOW_DAYS - 1)), to: today };
 }
@@ -70,8 +126,8 @@ export function habitIsDue(plan: HabitPlan, today: DateString, tzOffsetMinutes: 
 
 /** The strip's accessible name — a 90-cell graphic needs a sentence, not 90 labels. */
 export function cellsLabel(cells: readonly ComplianceCell[], window: ComplianceWindow): string {
-  const { done, skipped, missed } = countCells(cells);
+  const { done, skipped, missed, partial } = countCells(cells);
   const range = `${window.from} to ${window.to}`;
   const scheduled = cells.length === 1 ? '1 scheduled day' : `${cells.length} scheduled days`;
-  return `${range}: ${scheduled}, ${done} done, ${skipped} skipped, ${missed} missed.`;
+  return `${range}: ${scheduled}, ${done} done, ${skipped} skipped, ${missed} missed, ${partial} partial.`;
 }
