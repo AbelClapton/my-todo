@@ -56,19 +56,25 @@ it is reached from the header's gear or the command palette
 
 | Platform | Form | Notes |
 |---|---|---|
-| Desktop, tablet | **Rail**, fixed at the leading edge | Always visible. Labels are not shown; icons carry a tooltip. |
-| Mobile | **Dock**, fixed at the bottom edge | Above the safe-area inset. |
+| Desktop, tablet | **Rail**, fixed at the leading edge | Always visible, glass. Labels are not shown; icons carry a tooltip. |
+| Mobile | **Dock**, floating above the bottom edge | Inset from the screen edges, above the safe-area inset. Glass, with the active item in a frosted accent pill. |
 
-One indicator marks the active mode in `accent-default`. It takes a different
-form in each navigation, because the same mark does not transfer: on the **rail**
-it is a 3px bar on the leading edge, and in the **dock** it is a 2px underline
-below the icon. Drawn literally as a leading-edge bar, the dock's indicator
-detaches from its icon and floats at the far edge of the bar.
+One indicator marks the active mode. It takes a different form in each
+navigation, because the same mark does not transfer: on the **rail** it is a
+3px `accent-default` bar on the leading edge, and in the **dock** it is a
+frosted `glass-accent` pill behind the icon and label, with the icon and label
+in `accent-text` (ADR 0044). Drawn literally as a leading-edge bar, the dock's
+indicator detaches from its icon and floats at the far edge of the bar.
 
 Switching slides the indicator and cross-fades the content — both
 `duration-default`, `ease-standard`, no horizontal slide
 (`03-experience/motion-vocabulary.md`). The page you were on in the old
 mode is remembered and restored when you return.
+
+**The dock floats.** It is a glass pane inset `space-4` from the screen's sides
+and `space-3` (plus the safe-area inset) from its bottom, so the page passes
+*under* it rather than stopping at a painted bar. The shell's bottom clearance
+is what keeps the last row reachable.
 
 **The switcher is long-pressable on mobile** for Tier 3
 (`04-ai/tier-3-assistant.md`). It is not an atom, so this does not
@@ -84,8 +90,26 @@ One row, mode-specific content in three slots:
 | Center | The mode's own control: a scope segmented control (Tasks, Habits, Notes) or date arrows plus "Today" (Calendar) |
 | Trailing | Mode actions: filter, search, `+`, and the settings gear |
 
+**The header is glass and actually sticks.** It is a `glass-tint-strong` pane
+with `blur-glass` and a `border-glass-border` rule, so a scrolled list passes
+*under* the blurred chrome instead of under a painted bar (ADR 0044). Its
+`top-space-0` is not decoration: the spacing scale's keys carry the `space-`
+prefix, and the previous `top-0` compiled to nothing, which is why the header
+scrolled away.
+
 The gear is present in every mode, in the trailing slot, in the same
 position. `+` appears only where a mode creates something.
+
+**The theme control is the trailing slot's other tenant.** Until the
+settings screen exists, the three-value theme preference (`system`,
+`light`, `dark`) is reached from the header rather than from a settings
+page, in every mode, in the same position. The control is an icon button
+that opens a menu; it is not a fourth layer and it does not animate beyond
+`motion-vocabulary.md`'s transitions.
+
+**The rail carries the brand mark at its head.** A 48px square holding the
+flask glyph is the one place the app is named in chrome; it links to the
+Day view and carries the same tooltip the four mode icons do.
 
 ### The five layers
 
@@ -95,10 +119,10 @@ how it is signalled.
 | Layer | Contents | Elevation |
 |---|---|---|
 | 1. Content | Screens, lists, the timeline | `elevation-0` |
-| 2. Sticky chrome | Header, mode navigation, now line | `elevation-0`, `border-subtle` |
+| 2. Sticky chrome | Header, mode navigation, now line | Glass tint + `blur-glass`; `border-glass-border` |
 | 3. Banners | The four below — two status, two repair | `elevation-2` |
 | 4. Transient | Sheets, popovers, the palette, the date picker | `elevation-2` (popover) or `elevation-3` (sheet, modal) |
-| 5. Toasts | The undo toast, confirmations | `elevation-4` |
+| 5. Toasts | The undo toast, confirmations | `elevation-float` |
 
 **Layer 3 holds two kinds of banner, and the distinction is what its invariant
 is about.** This table is the complete list — a banner added anywhere else is a

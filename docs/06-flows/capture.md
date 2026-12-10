@@ -63,6 +63,13 @@ A single-line input at the top of the screen, expanding to multi-line
 as the user types. No type picker, no date picker, no Area picker.
 One field.
 
+**The `C` badge is not drawn in the dock layout.** The field shows its
+keyboard equivalent wherever the chrome is the rail — desktop and
+tablet — and hides the badge on mobile, which has no key to press
+(`03-experience/app-shell.md` §The mode navigation). The binding is
+unchanged everywhere (`03-experience/gesture-vocabulary.md`
+§Keyboard equivalents).
+
 Below the field, Tier 1 shows a live preview of what it will parse:
 
     [ Buy standing desk under $500            ]  [🎤]

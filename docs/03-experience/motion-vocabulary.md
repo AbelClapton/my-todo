@@ -83,6 +83,11 @@ of it.
 mode indicator slides to the new position; the content cross-fades.
 No slide-in-from-side; the content is centered on the same axis.
 
+**The scope control's selected pill uses the same transition.** A selected
+scope and a selected mode are the same mark (ADR 0044), so the pill inside the
+scope capsule slides on the mode-switch beat. It is this entry, not a
+seventeenth one.
+
 **Screen push (navigation).** `duration-slow`, `ease-standard`
 (enter), `duration-slow`, `ease-exit` (exit). The new screen slides
 in from the right; the old screen slides out to the left at 30%

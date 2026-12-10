@@ -4,8 +4,14 @@ import { FOCUS_RING } from '@/ui/components/focus-ring';
 import { haptic } from '@/ui/haptics';
 
 /**
- * The toast: **fixed, sliding up from the bottom edge at `elevation-4`**
- * (`03-experience/components.md`).
+ * The toast: **fixed, sliding up from the bottom edge, glass-edged at
+ * `elevation-float`** (`03-experience/components.md`, ADR 0044).
+ *
+ * Its ground is opaque (`bg-raised`) rather than a translucent tint. A
+ * consequence surface can sit over the dark headline of an empty state, and a
+ * translucent ground makes its contrast a function of whatever happens to be
+ * behind it — which axe measured as a real failure. The glass is in the edge,
+ * the sheen and the shadow; the paper under the words is paper.
  *
  * `components.md` names two toasts, and they are one container in two
  * configurations:
@@ -61,7 +67,7 @@ export function Toast({ message, holdMs, onDismiss, actionLabel, onAction }: Toa
       role="status"
       aria-live="polite"
       className={[
-        'fixed inset-x-space-5 bottom-space-5 z-50 flex items-center gap-space-3 rounded-lg border border-border-subtle bg-bg-raised px-space-5 py-space-4 shadow-elevation-4',
+        'fixed inset-x-space-5 bottom-space-10 z-50 mx-auto mb-space-5 flex max-w-lg items-center gap-space-3 rounded-xl border border-glass-border bg-bg-raised px-space-5 py-space-4 shadow-elevation-float backdrop-blur-glass backdrop-saturate-glass md:bottom-space-5 md:mb-space-0',
         'text-type-body text-text-primary',
         'transition-transform duration-duration-default ease-ease-standard',
         entered ? 'translate-y-space-0' : 'translate-y-full',

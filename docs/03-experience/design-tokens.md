@@ -223,6 +223,38 @@ floor and be visible at all. Against the old value the warning chip measured
 Stale labels are never red. Stale data is not an error; it is
 labeled data.
 
+**Glass — the chrome material** (ADR 0044)
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| `glass-tint` | rgba(255,253,249,0.72) | rgba(20,20,24,0.68) | Dock, rail, scope track, capture field, empty state |
+| `glass-tint-strong` | rgba(255,253,249,0.88) | rgba(18,18,21,0.84) | Sticky header, sheet, menus, tooltip |
+| `glass-border` | rgba(31,27,22,0.10) | rgba(250,250,250,0.10) | The pane's edge on every glass surface |
+| `glass-accent` | rgba(15,118,110,0.14) | rgba(45,212,191,0.16) | The active mode and scope pill |
+| `glass-sheen` | rgba(255,255,255,0.85) | rgba(255,255,255,0.08) | The inset top edge in the glass elevations |
+| `glass-shadow` | rgba(31,27,22,0.20) | rgba(0,0,0,0.60) | The soft ground shadow in the glass elevations |
+| `glow-accent` | rgba(15,118,110,0.20) | rgba(20,184,166,0.18) | The ambient wash, accent lobes |
+| `glow-warm` | rgba(217,119,6,0.16) | rgba(99,102,241,0.14) | The ambient wash, second lobe |
+
+**Glass is chrome, not content.** The header, rail, dock, capture field, scope
+control, empty state, sheet, menus and tooltip wear it. The toast wears its
+**edge and shadow** but sits on an opaque `bg-raised` ground: a consequence
+surface can land over a dark empty-state headline, and a translucent ground
+makes its contrast depend on what is behind it. Rows do not wear glass at all: a
+task row has no frame (ADR 0030), and the swipe surface needs an opaque moving
+layer to hide its reveal. A translucent row would show the reveal's colour
+through the title.
+
+**The tint is a ground plus alpha, and the text colour does not change.** At
+72–88% the pane resolves to within a few points of the mode's ground, so
+`text-primary` and `text-secondary` keep their measured contrast. The sheen is
+an inset in `elevation-glass`/`elevation-float`, not a second border.
+
+**The ambient wash is what the glass refracts.** `bg-ambient` paints three
+radial gradients over `bg-base` on a fixed layer behind the content; without it
+a translucent surface has nothing to show but its own grey. It is a background
+image token, not a new colour, and its two glow tokens are specified above.
+
 **Contrast.** Meaningful text meets WCAG AA (4.5:1 — the app has no large text).
 **Placeholder and disabled text meet 3:1, and are the only text allowed below
 4.5:1.** The previous wording claimed every pairing met AA, which was untrue of
@@ -274,8 +306,8 @@ Default radius for interactive elements is `radius-md` (8px).
 
 ### Elevation
 
-Only five levels (`elevation-0` through `elevation-4`). No custom
-shadows.
+Seven levels (`elevation-0` through `elevation-4`, plus the two glass levels).
+No custom shadows.
 
 | Token | Shadow | Used for |
 |---|---|---|
@@ -283,10 +315,30 @@ shadows.
 | `elevation-1` | 0 1px 2px rgba(0,0,0,0.05) | Raised cards |
 | `elevation-2` | 0 4px 12px rgba(0,0,0,0.08) | Popovers, dropdowns, menus |
 | `elevation-3` | 0 8px 24px rgba(0,0,0,0.12) | Modals, sheets |
-| `elevation-4` | 0 12px 32px rgba(0,0,0,0.16) | Toasts, undo bar |
+| `elevation-4` | 0 12px 32px rgba(0,0,0,0.16) | Deep ground shadow; available, no surface claims it (ADR 0044 moved the toast to `elevation-float`) |
+| `elevation-glass` | soft ground shadow + 1px inset `glass-sheen` | Glass cards, the empty state |
+| `elevation-float` | larger ground shadow + 1px inset `glass-sheen` | Glass chrome that floats: dock, toast, menus |
 
 The app defaults to `elevation-0` with borders. Elevation is used
-only to signal layering, not decoration.
+only to signal layering, not decoration. The two glass levels are the
+exception the material requires: a translucent pane needs a shadow to leave the
+ground and an inset line to read as a lit edge (ADR 0044). Both are built from
+`glass-shadow` and `glass-sheen`, so the light and dark panes share one recipe.
+
+### Backdrop blur and saturation
+
+Glass is the only consumer of these, so the scale is small and named for the
+material.
+
+| Token | Value | Used for |
+|---|---|---|
+| `blur-glass-sm` | 12px | Tooltip, small popovers |
+| `blur-glass` | 20px | Header, dock, rail, capture field, scope track, sheet |
+| `blur-glass-lg` | 32px | Available for a full-screen glass surface; no surface claims it yet |
+| `saturate-glass` | 170% | Every glass surface, so the ambient wash does not grey out under blur |
+
+Classes are `backdrop-blur-glass`, `backdrop-blur-glass-sm`,
+`backdrop-blur-glass-lg` and `backdrop-saturate-glass`.
 
 ### Icon sizes
 
@@ -397,9 +449,13 @@ Tailwind's theme. The Tailwind config disables arbitrary values.
           spacing: { /* space-1 ... space-10 */ },
           fontSize: { /* type-* */ },
           colors: { /* bg-*, surface-*, border-*, text-*, accent-*,
-                       danger-*, success-*, warning-*, stale-* */ },
+                       danger-*, success-*, warning-*, stale-*,
+                       glass-*, glow-* */ },
           borderRadius: { /* radius-* */ },
           boxShadow: { /* elevation-* */ },
+          backdropBlur: { /* blur-glass-* */ },
+          backdropSaturate: { /* saturate-glass */ },
+          backgroundImage: { /* ambient */ },
           transitionDuration: { /* duration-* */ },
           transitionTimingFunction: { /* ease-* */ },
         },
@@ -443,6 +499,19 @@ there is no shared rule.
     </span>
 
 Uses tokens. Never uses red. Labels without alarm.
+
+**The glass pane.**
+
+    <section class="rounded-xl border border-glass-border bg-glass-tint
+                    shadow-elevation-glass backdrop-blur-glass
+                    backdrop-saturate-glass">
+      ...
+    </section>
+
+The tint, the border, the shadow and the blur are all tokens; `glass` is a
+material, so a surface names the material rather than inventing an alpha and a
+blur radius (ADR 0044). Text inside stays on `text-primary`/`text-secondary` —
+the tint is transparent, the text colour is not.
 
 ## What this doc must NOT do
 

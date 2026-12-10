@@ -6,14 +6,17 @@ import {
   useNavigate,
   useRouterState,
 } from '@tanstack/react-router';
+import { MotionConfig, motion } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import '@/ui/app.css';
 import { LogProvider } from '@/ui/data/log-provider';
 import { useLog } from '@/ui/data/use-log';
 import { ModeNav } from '@/ui/modes/mode-nav';
+import { TRANSITION_DEFAULT } from '@/ui/motion';
 import { hasSeenOnboarding } from '@/ui/onboarding/seen';
 import { THEME_STYLE_ID, tokenStyleSheet } from '@/ui/theme';
+import { ThemeProvider } from '@/ui/theme-provider';
 
 export const Route = createRootRoute({
   head: () => ({
@@ -80,24 +83,9 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
    * (head, tokens, body classes) still comes from the server.
    */
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  /**
-   * Dark mode follows the platform until the `theme` setting is wired
-   * (`system.settings_changed { key: 'theme' }`), which flips exactly this
-   * class. It is applied in an effect rather than during render so the server
-   * and the first client paint agree.
-   */
   useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => {
-      document.documentElement.classList.toggle('dark', media.matches);
-    };
-    apply();
-    media.addEventListener('change', apply);
-    return () => {
-      media.removeEventListener('change', apply);
-    };
+    setMounted(true);
+    registerServiceWorker();
   }, []);
 
   return (
@@ -107,19 +95,45 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
         <style id={THEME_STYLE_ID}>{tokenStyleSheet()}</style>
         <HeadContent />
       </head>
-      <body className="bg-bg-base font-sans text-text-primary text-type-body">
-        <LogProvider>
-          <FirstRunGate>
-            {/* The dock is fixed, so the content clears it once, here, rather than
-                every screen remembering to. Onboarding replaces the shell, so its
-                pages carry neither the clearance nor the dock
-                (`03-experience/app-shell.md`). */}
-            <div className={onboarding ? undefined : 'pb-space-10'}>
-              {mounted ? children : null}
-            </div>
-          </FirstRunGate>
-          {onboarding ? null : <ModeNav />}
-        </LogProvider>
+      <body className="relative flex min-h-dvh flex-col bg-bg-base font-sans text-text-primary text-type-body">
+        {/* The ambient wash (ADR 0044): a fixed layer so the glow stays put
+            while a long list scrolls under the glass chrome. It sits behind
+            everything, so the toast keeps its `z-50` above the dock. */}
+        <div aria-hidden className="pointer-events-none fixed inset-space-0 -z-10 bg-ambient" />
+        <MotionConfig reducedMotion="user">
+          <ThemeProvider>
+            <LogProvider>
+              <FirstRunGate>
+                {/* The dock and rail are fixed, so the content clears them once,
+                    here, rather than every screen remembering to. Onboarding
+                    replaces the shell, so its pages carry neither the clearance nor
+                    the navigation (`03-experience/app-shell.md`). */}
+                <div
+                  className={
+                    onboarding
+                      ? 'flex flex-1 flex-col'
+                      : 'flex flex-1 flex-col pb-space-10 md:pb-space-0 md:pl-space-10'
+                  }
+                >
+                  {/* Content cross-fades on a mode switch — no horizontal slide
+                      (`03-experience/motion-vocabulary.md`). Opacity only, so
+                      the fixed toast keeps the viewport as its containing
+                      block. */}
+                  <motion.div
+                    key={pathname}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={TRANSITION_DEFAULT}
+                    className="flex flex-1 flex-col"
+                  >
+                    {mounted ? children : null}
+                  </motion.div>
+                </div>
+              </FirstRunGate>
+              {onboarding ? null : <ModeNav />}
+            </LogProvider>
+          </ThemeProvider>
+        </MotionConfig>
         <Scripts />
       </body>
     </html>

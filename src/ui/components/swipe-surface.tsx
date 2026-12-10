@@ -238,7 +238,7 @@ export function SwipeSurface({
       <div
         aria-hidden
         className={[
-          'absolute inset-0 flex px-space-4',
+          'absolute inset-space-0 flex px-space-4',
           revealPlacement(active),
           active === 'right'
             ? 'bg-accent-subtle text-accent-default'

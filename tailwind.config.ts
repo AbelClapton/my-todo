@@ -1,6 +1,9 @@
 import type { Config } from 'tailwindcss';
 
 import {
+  ambient,
+  backdropBlur,
+  backdropSaturate,
   colorVarReferences,
   controlHeight,
   duration,
@@ -94,6 +97,10 @@ const sizeScale = Object.fromEntries(
   }).map(([name, value]) => [name, px(value)]),
 );
 
+const backdropBlurScale = Object.fromEntries(
+  Object.entries(backdropBlur).map(([name, value]) => [name, px(value)]),
+);
+
 export default {
   content: ['./src/**/*.{ts,tsx,html}'],
   // `.dark` is also the selector `src/ui/theme.ts` writes the dark variables
@@ -122,6 +129,9 @@ export default {
       minHeight: sizeScale,
       width: sizeScale,
       minWidth: sizeScale,
+      backdropBlur: backdropBlurScale,
+      backdropSaturate,
+      backgroundImage: ambient,
     },
   },
   corePlugins: {

@@ -54,6 +54,19 @@ export const fontSize = {
 /** Long-form text (notes, reports) caps at 68 characters. */
 export const PARAGRAPH_MEASURE_CH = 68;
 
+/**
+ * The full-screen paper grid. A 32px square (`space-8`) drawn in
+ * `border-subtle`, used by first-run screens, where there is no content column
+ * to anchor the eye. It is a style object rather than a Tailwind class because a
+ * `background-size` needs two values and the arbitrary-value linter forbids the
+ * shorthand.
+ */
+export const NOTEBOOK_GRID = {
+  backgroundImage:
+    'linear-gradient(to right, color-mix(in srgb, var(--color-border-subtle) 55%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--color-border-subtle) 55%, transparent) 1px, transparent 1px)',
+  backgroundSize: `${spacing['space-8']}px ${spacing['space-8']}px`,
+} as const;
+
 export const fontFamily = {
   sans: [
     '-apple-system',
@@ -86,6 +99,18 @@ export const colors = {
     'border-default': '#E8E3D9',
     'border-strong': '#D8D1C4',
     'border-focus': '#1F1B16',
+
+    // Glass chrome (ADR 0044). A translucent paper tint so the ambient wash
+    // behind it survives the blur; the sheen and shadow are colour tokens so a
+    // single elevation token can carry both modes.
+    'glass-tint': 'rgba(255,253,249,0.72)',
+    'glass-tint-strong': 'rgba(255,253,249,0.88)',
+    'glass-border': 'rgba(31,27,22,0.10)',
+    'glass-accent': 'rgba(15,118,110,0.14)',
+    'glass-sheen': 'rgba(255,255,255,0.85)',
+    'glass-shadow': 'rgba(31,27,22,0.20)',
+    'glow-accent': 'rgba(15,118,110,0.20)',
+    'glow-warm': 'rgba(217,119,6,0.16)',
 
     'text-primary': '#1F1B16',
     'text-secondary': '#57514A',
@@ -127,6 +152,17 @@ export const colors = {
     'border-default': '#3F3F46',
     'border-strong': '#52525B',
     'border-focus': '#FAFAFA',
+
+    // Ink glass: the same tokens, deeper and cooler, with a violet second glow
+    // so the ambient wash stays legible on a near-black ground.
+    'glass-tint': 'rgba(20,20,24,0.68)',
+    'glass-tint-strong': 'rgba(18,18,21,0.84)',
+    'glass-border': 'rgba(250,250,250,0.10)',
+    'glass-accent': 'rgba(45,212,191,0.16)',
+    'glass-sheen': 'rgba(255,255,255,0.08)',
+    'glass-shadow': 'rgba(0,0,0,0.60)',
+    'glow-accent': 'rgba(20,184,166,0.18)',
+    'glow-warm': 'rgba(99,102,241,0.14)',
 
     'text-primary': '#FAFAFA',
     'text-secondary': '#A1A1AA',
@@ -174,6 +210,40 @@ export const elevation = {
   'elevation-2': '0 4px 12px rgba(0,0,0,0.08)',
   'elevation-3': '0 8px 24px rgba(0,0,0,0.12)',
   'elevation-4': '0 12px 32px rgba(0,0,0,0.16)',
+  /**
+   * Glass (ADR 0044). The inset line is the lit top edge that reads as a pane;
+   * the soft ground shadow is what lifts it off the ambient wash. Both colours
+   * are tokens, so the same shadow works on paper and on ink.
+   */
+  'elevation-glass': '0 10px 28px -18px var(--color-glass-shadow), inset 0 1px 0 var(--color-glass-sheen)',
+  'elevation-float':
+    '0 24px 48px -24px var(--color-glass-shadow), 0 4px 12px -8px var(--color-glass-shadow), inset 0 1px 0 var(--color-glass-sheen)',
+} as const;
+
+/**
+ * Backdrop blur and saturation for the glass surfaces. Chrome gets the heavier
+ * blur because content scrolls directly under it; floating surfaces can afford
+ * a lighter one.
+ */
+export const backdropBlur = {
+  'glass-sm': 12,
+  glass: 20,
+  'glass-lg': 32,
+} as const;
+
+export const backdropSaturate = {
+  glass: '170%',
+} as const;
+
+/**
+ * The ambient wash behind every screen: two accent glows and one warm glow,
+ * fixed in place so glass chrome has something stable to refract. The colours
+ * are tokens, so the light and dark washes are the same recipe at different
+ * values.
+ */
+export const ambient = {
+  ambient:
+    'radial-gradient(90% 55% at 8% -8%, var(--color-glow-accent) 0%, transparent 60%), radial-gradient(70% 45% at 100% 0%, var(--color-glow-warm) 0%, transparent 55%), radial-gradient(90% 45% at 50% 96%, var(--color-glow-accent) 0%, transparent 65%)',
 } as const;
 
 export const iconSize = {

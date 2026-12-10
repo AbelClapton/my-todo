@@ -1,6 +1,9 @@
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 
-import { FOCUS_RING } from './focus-ring';
+import { Button } from '@/ui/components/ui/button';
+import { Input } from '@/ui/components/ui/input';
+import { iconSize } from '@/ui/tokens';
 
 /**
  * The capture field (`06-flows/capture.md` §The capture field).
@@ -60,28 +63,50 @@ export function CaptureField({ label, disabled, onSubmit, onDismiss, focusKey = 
 
   return (
     <form onSubmit={submit} className="flex items-center gap-space-3">
-      <input
-        ref={input}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && onDismiss !== undefined) {
-            event.preventDefault();
-            onDismiss();
-          }
-        }}
-        aria-label={label}
-        placeholder="Capture something"
-        disabled={disabled}
-        className={`h-control-lg min-w-0 flex-1 rounded-md border border-border-default bg-bg-sunken px-space-5 text-type-body text-text-primary placeholder:text-text-muted disabled:text-text-disabled ${FOCUS_RING}`}
-      />
-      <button
+      <div className="relative min-w-0 flex-1">
+        <Input
+          ref={input}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && onDismiss !== undefined) {
+              event.preventDefault();
+              onDismiss();
+            }
+          }}
+          aria-label={label}
+          placeholder="Capture something"
+          disabled={disabled}
+          className="h-control-lg rounded-full border-glass-border bg-glass-tint pl-space-9 pr-space-5 shadow-elevation-1 backdrop-blur-glass backdrop-saturate-glass md:pr-space-10"
+        />
+        <Plus
+          aria-hidden
+          size={iconSize['icon-sm']}
+          className="pointer-events-none absolute left-space-4 top-1/2 -translate-y-1/2 text-text-secondary"
+        />
+        {/*
+          The hint is drawn only where there is a keyboard to press: the dock
+          breakpoint, below which the app is the mobile layout
+          (`03-experience/app-shell.md`). The field still answers `C` everywhere
+          (`03-experience/gesture-vocabulary.md` §Keyboard equivalents); it just
+          does not promise a key a touch screen does not have.
+        */}
+        <kbd
+          aria-hidden
+          className="pointer-events-none absolute right-space-3 top-1/2 hidden -translate-y-1/2 rounded-sm border border-border-default bg-surface-2 px-space-1 py-space-1 font-mono text-type-caption text-text-secondary md:inline"
+        >
+          C
+        </kbd>
+      </div>
+      <Button
         type="submit"
+        variant="primary"
+        size="lg"
+        className="rounded-full"
         disabled={disabled || draft.trim() === ''}
-        className={`h-control-lg shrink-0 rounded-md border border-transparent bg-accent-default px-space-5 text-type-subhead text-on-fill disabled:bg-surface-3 disabled:text-text-disabled ${FOCUS_RING}`}
       >
         Add
-      </button>
+      </Button>
     </form>
   );
 }

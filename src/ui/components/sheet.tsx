@@ -156,7 +156,7 @@ export function Sheet({ open, onOpenChange, title, description, children }: Shee
           }
           className={[
             'fixed inset-x-space-0 bottom-space-0 z-50 mx-auto flex w-full max-w-2xl flex-col',
-            'rounded-t-lg border-t border-border-subtle bg-bg-raised shadow-elevation-3',
+            'rounded-t-xl border-t border-glass-border bg-glass-tint-strong shadow-elevation-float backdrop-blur-glass backdrop-saturate-glass',
             'transition-transform ease-ease-standard',
             duration,
             // An inline transform during the drag wins over this one, so the

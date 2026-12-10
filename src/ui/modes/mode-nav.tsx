@@ -1,64 +1,157 @@
-import { Calendar, Repeat, SquareCheck, StickyNote } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { motion } from 'framer-motion';
+import { Calendar, FlaskConical, Repeat, SquareCheck, StickyNote } from 'lucide-react';
 
 import { FOCUS_RING } from '@/ui/components/focus-ring';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/ui/components/ui/tooltip';
+import { cn } from '@/ui/lib/utils';
+import { TRANSITION_DEFAULT } from '@/ui/motion';
 import { iconSize } from '@/ui/tokens';
 
 /**
  * The mode navigation (`03-experience/app-shell.md` §The mode navigation).
  *
- * **Four modes**, in the doc's order: Calendar, Tasks, Habits, Notes. The dock
- * renders what exists — a dead icon would be a mode on paper and not in fact —
- * and Notes arrives with its module (Phase 2).
+ * **Two forms of one navigation.** A glass rail at the leading edge from `md`
+ * up, and a floating glass dock at the bottom edge below it. The rail carries
+ * the brand mark at its head; the dock carries the four labels, because a phone
+ * has the width for them and a 64px rail does not.
  *
- * The dock is fixed at the bottom edge on every width, and the indicator is a 2px
- * underline beneath the icon — the doc's own form for the dock, drawn literally as
- * a leading-edge bar it *"detaches from its icon and floats at the far edge"*. The
- * rail is the Phase 8+ shape, when a desktop layout exists to hold it.
+ * The active mark is the same rule in both: 3px of `accent-default` on the
+ * rail's leading edge, and a frosted pill behind the dock's icon and label
+ * (ADR 0044). The dock's pill is a shared layout, so switching modes slides it
+ * between items at `duration-default`, `ease-standard` — the mode-switch beat.
+ *
+ * The icons are the doc's four modes in its order. Nothing dead is rendered: a
+ * mode whose route does not exist is not a mode yet.
  */
 
 const MODES = [
-  { to: '/', label: 'Calendar', Icon: Calendar },
-  { to: '/tasks', label: 'Tasks', Icon: SquareCheck },
-  { to: '/habits', label: 'Habits', Icon: Repeat },
-  { to: '/notes', label: 'Notes', Icon: StickyNote },
+  // The Calendar's route is `/`, which is a prefix of every other mode, so it
+  // alone matches exactly. The other three stay active on their detail screens:
+  // a Task detail is still in the Tasks mode.
+  { to: '/', label: 'Calendar', Icon: Calendar, exact: true },
+  { to: '/tasks', label: 'Tasks', Icon: SquareCheck, exact: false },
+  { to: '/habits', label: 'Habits', Icon: Repeat, exact: false },
+  { to: '/notes', label: 'Notes', Icon: StickyNote, exact: false },
 ] as const;
 
 const ICON_SIZE = iconSize['icon-md'];
 
 export function ModeNav() {
   return (
-    <nav
-      aria-label="Modes"
-      className="fixed inset-x-space-0 bottom-space-0 z-30 flex justify-center border-t border-border-subtle bg-bg-raised"
-    >
-      <ul className="flex w-full max-w-2xl items-stretch justify-around">
-        {MODES.map(({ to, label, Icon }) => (
-          <li key={to} className="flex-1">
-            <Link
-              to={to}
-              activeOptions={{ exact: true }}
-              className={`flex min-h-touch-comfortable flex-col items-center justify-center gap-space-1 text-text-secondary ${FOCUS_RING}`}
-              activeProps={{ className: 'text-accent-text' }}
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon size={ICON_SIZE} aria-hidden />
-                  <span className="text-type-footnote">{label}</span>
-                  <span
-                    aria-current={isActive ? 'page' : undefined}
-                    className={
-                      isActive
-                        ? 'h-space-1 w-space-8 rounded-full bg-accent-default'
-                        : 'h-space-1 w-space-8'
-                    }
-                  />
-                </>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <TooltipProvider delayDuration={300}>
+        <nav
+          aria-label="Modes"
+          className="fixed bottom-space-0 left-space-0 top-space-0 z-30 hidden w-space-10 flex-col items-center border-r border-glass-border bg-glass-tint py-space-5 backdrop-blur-glass backdrop-saturate-glass md:flex"
+        >
+          <Link
+            to="/"
+            aria-label="Small Wins"
+            className={cn(
+              'flex h-touch-comfortable w-touch-comfortable items-center justify-center rounded-md border border-glass-border bg-surface-1 text-accent-text shadow-elevation-1',
+              FOCUS_RING,
+            )}
+          >
+            <FlaskConical size={iconSize['icon-lg']} aria-hidden />
+          </Link>
+
+          <ul className="mt-space-8 flex flex-col items-center gap-space-2">
+            {MODES.map(({ to, label, Icon, exact }) => (
+              <li key={to}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      to={to}
+                      aria-label={label}
+                      activeOptions={{ exact }}
+                      activeProps={{ 'aria-current': 'page' }}
+                      className={cn(
+                        'relative flex h-touch-comfortable w-touch-comfortable items-center justify-center rounded-md text-text-secondary',
+                        'hover:bg-surface-2 hover:text-text-primary',
+                        FOCUS_RING,
+                      )}
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <Icon
+                            className={isActive ? 'text-accent-text' : undefined}
+                            size={ICON_SIZE}
+                            aria-hidden
+                          />
+                          <span
+                            aria-hidden
+                            className={
+                              isActive
+                                ? 'absolute left-space-0 top-1/2 h-space-8 w-space-1 -translate-y-1/2 rounded-full bg-accent-default'
+                                : 'hidden'
+                            }
+                          />
+                        </>
+                      )}
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{label}</TooltipContent>
+                </Tooltip>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </TooltipProvider>
+
+      <nav
+        aria-label="Modes"
+        className="fixed inset-x-space-4 bottom-space-0 z-30 md:hidden"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)' }}
+      >
+        <div className="rounded-xl border border-glass-border bg-glass-tint p-space-1 shadow-elevation-float backdrop-blur-glass backdrop-saturate-glass">
+          <ul className="flex w-full items-stretch justify-around">
+            {MODES.map(({ to, label, Icon, exact }) => (
+              <li key={to} className="flex flex-1">
+                <Link
+                  to={to}
+                  activeOptions={{ exact }}
+                  activeProps={{ 'aria-current': 'page' }}
+                  className={cn(
+                    'group relative flex min-h-touch-comfortable flex-1 flex-col items-center justify-center rounded-lg border border-transparent px-space-2 py-space-2',
+                    FOCUS_RING,
+                  )}
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive ? (
+                        <motion.span
+                          aria-hidden
+                          layoutId="dock-indicator"
+                          initial={false}
+                          transition={TRANSITION_DEFAULT}
+                          className="absolute inset-space-0 rounded-lg bg-glass-accent shadow-elevation-1"
+                        />
+                      ) : null}
+                      <span
+                        className={cn(
+                          'relative flex flex-col items-center gap-space-1 transition-colors duration-duration-instant',
+                          isActive
+                            ? 'text-accent-text'
+                            : 'text-text-secondary group-hover:text-text-primary group-active:text-text-primary',
+                        )}
+                      >
+                        <Icon size={ICON_SIZE} aria-hidden />
+                        <span className="text-type-caption">{label}</span>
+                      </span>
+                    </>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </nav>
+    </>
   );
 }
