@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ulid } from 'ulid';
 
+import type { Note } from '@/domain/atoms/note';
 import { DEFAULT_DAY_BOUNDARY_HOUR } from '@/domain/day';
 import type { DayView } from '@/projections/day-view';
 
@@ -33,6 +34,8 @@ import { dailyNoteTitle } from '@/ui/format';
 export type DayOpenParams = {
   readonly isToday: boolean;
   readonly tzOffsetMinutes: number;
+  /** Notes already attached to this Day, so an orphaned Daily Note is adopted. */
+  readonly notes: readonly Note[];
 };
 
 export function useDayOpen(view: DayView, params: DayOpenParams): void {
@@ -59,6 +62,28 @@ export function useDayOpen(view: DayView, params: DayOpenParams): void {
       }
 
       if (view.daily_note_id !== undefined) {
+        return;
+      }
+
+      /**
+       * A previous visit can leave the note without the designation if the page
+       * was torn down between the two appends. Adopting it is the repair: the
+       * alternative is a second "Mon, Sep 28" on the next mount, because the
+       * projection still answers "no Daily Note" to a Day that visibly has one.
+       */
+      const orphan = params.notes.find(
+        (note) =>
+          !note.deleted &&
+          note.attached_to.type === 'day' &&
+          note.attached_to.id === view.date &&
+          note.title === dailyNoteTitle(view.date),
+      );
+      if (orphan !== undefined) {
+        await append({
+          type: 'day.note_created',
+          actor: { type: 'system' },
+          payload: { note_id: orphan.id, day: view.date },
+        });
         return;
       }
 
@@ -89,5 +114,6 @@ export function useDayOpen(view: DayView, params: DayOpenParams): void {
     view.daily_note_id,
     params.isToday,
     params.tzOffsetMinutes,
+    params.notes,
   ]);
 }

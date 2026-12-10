@@ -45,9 +45,17 @@ function RootComponent() {
  *
  * **The marker is client-local** (`ui/onboarding/seen.ts`), like the nudge ledger:
  * the log records what the user did, and this records that the intro has been
- * shown on this install. It is read in an effect, per location, rather than once
+ * shown on this install. It is read per render, per location, rather than once
  * at mount — the flow sets it *while* the app is running, and a cached `false`
  * would send the user straight back to screen 1 after they finished.
+ *
+ * **The route does not render while the gate is about to leave it.** A redirect
+ * in an effect is one commit too late to stop a screen mounting: the Day view
+ * ran its rollover for a visit the user never made, and the onboarding detour
+ * then mounted it a second time — which is where two Daily Notes came from.
+ * Returning `null` for that commit is what makes it "go to onboarding" instead
+ * of "open the Day, then go to onboarding". It is gated on `status` so the
+ * server and the first client paint agree (the log is not open on either).
  *
  * The redirect **replaces** the history entry, so the back button cannot return to
  * a screen the gate would immediately leave again.
@@ -56,13 +64,18 @@ function FirstRunGate({ children }: Readonly<{ children: ReactNode }>) {
   const { status } = useLog();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const unseen = status === 'ready' && pathname !== '/welcome' && !hasSeenOnboarding();
 
   useEffect(() => {
-    if (status !== 'ready' || pathname === '/welcome' || hasSeenOnboarding()) {
+    if (!unseen) {
       return;
     }
     void navigate({ to: '/welcome', replace: true });
-  }, [navigate, pathname, status]);
+  }, [navigate, unseen]);
+
+  if (unseen) {
+    return null;
+  }
 
   return <>{children}</>;
 }
